@@ -1,16 +1,11 @@
-name: matter
-description: dart matter sdk.
-version: 1.0.3
-homepage: https://github.com/OpenIoTHub/matter
-repository: https://github.com/OpenIoTHub/matter
-
+name: matter_workspace
+description: Workspace for the Matter controller (pure Dart) and its Flutter UI.
+publish_to: none
 environment:
-  sdk: ^3.0.1
+  sdk: ^3.8.0
 
-# Add regular dependencies here.
-dependencies:
-  # path: ^1.8.0
+workspace:
+  - packages/matter
 
 dev_dependencies:
-  lints: ^2.0.0
-  test: ^1.21.0
+  lints: ^6.0.0
