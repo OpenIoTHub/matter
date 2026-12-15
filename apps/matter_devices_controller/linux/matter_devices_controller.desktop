@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=Matter Devices Controller
+Comment=Discover and control Matter devices on the local network
+Exec=matter_devices_controller
+Icon=cloud.iothub.matter_devices_controller
+Terminal=false
+Type=Application
+Categories=Utility;Network;
+StartupWMClass=matter_devices_controller
