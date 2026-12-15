@@ -70,5 +70,13 @@ void main() {
     setLocale(() => locale = const Locale('ar'));
     await tester.pumpAndSettle();
     expect(find.text('إقران'), findsOneWidget);
+
+    setLocale(() => locale = const Locale('tr'));
+    await tester.pumpAndSettle();
+    expect(find.text('Eşle'), findsOneWidget);
+
+    setLocale(() => locale = const Locale('vi'));
+    await tester.pumpAndSettle();
+    expect(find.text('Ghép nối'), findsOneWidget);
   });
 }

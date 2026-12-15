@@ -22,7 +22,12 @@ enum ControllerLanguage {
   it,
   ru,
   ar,
-  hi;
+  hi,
+  tr,
+  nl,
+  pl,
+  vi,
+  id;
 
   static ControllerLanguage parse(String? value) => switch (value) {
     'en' => ControllerLanguage.en,
@@ -37,6 +42,11 @@ enum ControllerLanguage {
     'ru' => ControllerLanguage.ru,
     'ar' => ControllerLanguage.ar,
     'hi' => ControllerLanguage.hi,
+    'tr' => ControllerLanguage.tr,
+    'nl' => ControllerLanguage.nl,
+    'pl' => ControllerLanguage.pl,
+    'vi' => ControllerLanguage.vi,
+    'id' => ControllerLanguage.id,
     _ => ControllerLanguage.system,
   };
 
@@ -54,6 +64,11 @@ enum ControllerLanguage {
     ControllerLanguage.ru => const Locale('ru'),
     ControllerLanguage.ar => const Locale('ar'),
     ControllerLanguage.hi => const Locale('hi'),
+    ControllerLanguage.tr => const Locale('tr'),
+    ControllerLanguage.nl => const Locale('nl'),
+    ControllerLanguage.pl => const Locale('pl'),
+    ControllerLanguage.vi => const Locale('vi'),
+    ControllerLanguage.id => const Locale('id'),
   };
 
   /// Name shown in the language menu, in that language.
@@ -71,6 +86,11 @@ enum ControllerLanguage {
     ControllerLanguage.ru => 'Русский',
     ControllerLanguage.ar => 'العربية',
     ControllerLanguage.hi => 'हिन्दी',
+    ControllerLanguage.tr => 'Türkçe',
+    ControllerLanguage.nl => 'Nederlands',
+    ControllerLanguage.pl => 'Polski',
+    ControllerLanguage.vi => 'Tiếng Việt',
+    ControllerLanguage.id => 'Bahasa Indonesia',
   };
 }
 
@@ -277,6 +297,11 @@ class _MatterDevicesAppState extends State<MatterDevicesApp> {
                     ControllerLanguage.ru,
                     ControllerLanguage.ar,
                     ControllerLanguage.hi,
+                    ControllerLanguage.tr,
+                    ControllerLanguage.nl,
+                    ControllerLanguage.pl,
+                    ControllerLanguage.vi,
+                    ControllerLanguage.id,
                   ])
                     CheckedPopupMenuItem(
                       value: language,

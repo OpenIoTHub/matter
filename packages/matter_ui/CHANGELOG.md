@@ -1,3 +1,7 @@
+## 0.1.6
+
+- Add Turkish, Dutch, Polish, Vietnamese, and Indonesian.
+
 ## 0.1.5
 
 - Add Portuguese, Italian, Russian, Arabic, and Hindi. Arabic uses right-to-left layout.
