@@ -1,3 +1,7 @@
+## 0.1.11
+
+- Add Gujarati, Kannada, Malayalam, Punjabi, and Nepali. Punjabi uses Gurmukhi.
+
 ## 0.1.10
 
 - Add Tamil, Telugu, Marathi, Filipino, and Swahili. Filipino also covers the `tl` language code.

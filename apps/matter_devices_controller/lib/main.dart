@@ -47,7 +47,12 @@ enum ControllerLanguage {
   te,
   mr,
   fil,
-  sw;
+  sw,
+  gu,
+  kn,
+  ml,
+  pa,
+  ne;
 
   static ControllerLanguage parse(String? value) => switch (value) {
     'en' => ControllerLanguage.en,
@@ -87,6 +92,11 @@ enum ControllerLanguage {
     'mr' => ControllerLanguage.mr,
     'fil' || 'tl' => ControllerLanguage.fil,
     'sw' => ControllerLanguage.sw,
+    'gu' => ControllerLanguage.gu,
+    'kn' => ControllerLanguage.kn,
+    'ml' => ControllerLanguage.ml,
+    'pa' => ControllerLanguage.pa,
+    'ne' => ControllerLanguage.ne,
     _ => ControllerLanguage.system,
   };
 
@@ -129,6 +139,11 @@ enum ControllerLanguage {
     ControllerLanguage.mr => const Locale('mr'),
     ControllerLanguage.fil => const Locale('fil'),
     ControllerLanguage.sw => const Locale('sw'),
+    ControllerLanguage.gu => const Locale('gu'),
+    ControllerLanguage.kn => const Locale('kn'),
+    ControllerLanguage.ml => const Locale('ml'),
+    ControllerLanguage.pa => const Locale('pa'),
+    ControllerLanguage.ne => const Locale('ne'),
   };
 
   /// Name shown in the language menu, in that language.
@@ -171,6 +186,11 @@ enum ControllerLanguage {
     ControllerLanguage.mr => 'मराठी',
     ControllerLanguage.fil => 'Filipino',
     ControllerLanguage.sw => 'Kiswahili',
+    ControllerLanguage.gu => 'ગુજરાતી',
+    ControllerLanguage.kn => 'ಕನ್ನಡ',
+    ControllerLanguage.ml => 'മലയാളം',
+    ControllerLanguage.pa => 'ਪੰਜਾਬੀ',
+    ControllerLanguage.ne => 'नेपाली',
   };
 }
 
@@ -402,6 +422,11 @@ class _MatterDevicesAppState extends State<MatterDevicesApp> {
                     ControllerLanguage.mr,
                     ControllerLanguage.fil,
                     ControllerLanguage.sw,
+                    ControllerLanguage.gu,
+                    ControllerLanguage.kn,
+                    ControllerLanguage.ml,
+                    ControllerLanguage.pa,
+                    ControllerLanguage.ne,
                   ])
                     CheckedPopupMenuItem(
                       value: language,
