@@ -78,5 +78,13 @@ void main() {
     setLocale(() => locale = const Locale('vi'));
     await tester.pumpAndSettle();
     expect(find.text('Ghép nối'), findsOneWidget);
+
+    setLocale(() => locale = const Locale('bn'));
+    await tester.pumpAndSettle();
+    expect(find.text('পেয়ার করুন'), findsOneWidget);
+
+    setLocale(() => locale = const Locale('th'));
+    await tester.pumpAndSettle();
+    expect(find.text('จับคู่'), findsOneWidget);
   });
 }
