@@ -1,3 +1,7 @@
+## 0.1.5
+
+- Add Portuguese, Italian, Russian, Arabic, and Hindi. Arabic uses right-to-left layout.
+
 ## 0.1.4
 
 - Add Spanish, French, German, Japanese, and Korean. They follow `MaterialApp.locale`.

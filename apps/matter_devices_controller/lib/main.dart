@@ -17,7 +17,12 @@ enum ControllerLanguage {
   fr,
   de,
   ja,
-  ko;
+  ko,
+  pt,
+  it,
+  ru,
+  ar,
+  hi;
 
   static ControllerLanguage parse(String? value) => switch (value) {
     'en' => ControllerLanguage.en,
@@ -27,6 +32,11 @@ enum ControllerLanguage {
     'de' => ControllerLanguage.de,
     'ja' => ControllerLanguage.ja,
     'ko' => ControllerLanguage.ko,
+    'pt' => ControllerLanguage.pt,
+    'it' => ControllerLanguage.it,
+    'ru' => ControllerLanguage.ru,
+    'ar' => ControllerLanguage.ar,
+    'hi' => ControllerLanguage.hi,
     _ => ControllerLanguage.system,
   };
 
@@ -39,6 +49,11 @@ enum ControllerLanguage {
     ControllerLanguage.de => const Locale('de'),
     ControllerLanguage.ja => const Locale('ja'),
     ControllerLanguage.ko => const Locale('ko'),
+    ControllerLanguage.pt => const Locale('pt'),
+    ControllerLanguage.it => const Locale('it'),
+    ControllerLanguage.ru => const Locale('ru'),
+    ControllerLanguage.ar => const Locale('ar'),
+    ControllerLanguage.hi => const Locale('hi'),
   };
 
   /// Name shown in the language menu, in that language.
@@ -51,6 +66,11 @@ enum ControllerLanguage {
     ControllerLanguage.de => 'Deutsch',
     ControllerLanguage.ja => '日本語',
     ControllerLanguage.ko => '한국어',
+    ControllerLanguage.pt => 'Português',
+    ControllerLanguage.it => 'Italiano',
+    ControllerLanguage.ru => 'Русский',
+    ControllerLanguage.ar => 'العربية',
+    ControllerLanguage.hi => 'हिन्दी',
   };
 }
 
@@ -252,6 +272,11 @@ class _MatterDevicesAppState extends State<MatterDevicesApp> {
                     ControllerLanguage.de,
                     ControllerLanguage.ja,
                     ControllerLanguage.ko,
+                    ControllerLanguage.pt,
+                    ControllerLanguage.it,
+                    ControllerLanguage.ru,
+                    ControllerLanguage.ar,
+                    ControllerLanguage.hi,
                   ])
                     CheckedPopupMenuItem(
                       value: language,

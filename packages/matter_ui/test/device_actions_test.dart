@@ -62,5 +62,13 @@ void main() {
     setLocale(() => locale = const Locale('ja'));
     await tester.pumpAndSettle();
     expect(find.text('ペアリング'), findsOneWidget);
+
+    setLocale(() => locale = const Locale('pt'));
+    await tester.pumpAndSettle();
+    expect(find.text('Parear'), findsOneWidget);
+
+    setLocale(() => locale = const Locale('ar'));
+    await tester.pumpAndSettle();
+    expect(find.text('إقران'), findsOneWidget);
   });
 }
