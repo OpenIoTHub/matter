@@ -1,3 +1,7 @@
+## 2.0.3
+
+- Publish the `matter` command. Install it with `dart pub global activate matter`.
+
 ## 2.0.2
 
 - Keep a renamed device name on the saved node record.

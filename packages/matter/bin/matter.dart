@@ -1,12 +1,16 @@
 /// Matter 命令行：在本机局域网上发现、配网并控制设备。
 ///
+/// Install with `dart pub global activate matter`, then:
+///
 /// ```
-/// dart run matter:matter discover
-/// dart run matter:matter commission 3497-011-2332
-/// dart run matter:matter on <node> <endpoint>
-/// dart run matter:matter off <node> <endpoint>
-/// dart run matter:matter read <node> <endpoint> <cluster> <attribute>
+/// matter discover
+/// matter commission 3497-011-2332
+/// matter on <node> <endpoint>
+/// matter off <node> <endpoint>
+/// matter read <node> <endpoint> <cluster> <attribute>
 /// ```
+///
+/// `dart run matter:matter` runs the same commands without a global install.
 ///
 /// 凭据写在 `--store` 指定的 JSON 里（默认 `~/.config/matter/matter.json`）。
 /// 里面有 Fabric 根私钥。

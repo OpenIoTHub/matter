@@ -4,7 +4,7 @@ Pure Dart controller for the [Matter](https://csa-iot.org/all-solutions/matter/)
 
 | Package | Role |
 | --- | --- |
-| [`packages/matter`](packages/matter) | Protocol only. No Flutter, so the same library runs in a command-line program. |
+| [`packages/matter`](packages/matter) | Protocol only. No Flutter. The `matter` command installs with `dart pub global activate matter`. |
 | [`packages/matter_ui`](packages/matter_ui) | Flutter screens and device panels. Includes an example app. |
 
 ```dart
