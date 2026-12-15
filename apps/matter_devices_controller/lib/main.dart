@@ -199,6 +199,7 @@ class _MatterDevicesAppState extends State<MatterDevicesApp> {
     );
     if (accepted != true) return;
     final directory = await getTemporaryDirectory();
+    await directory.create(recursive: true);
     final file = File('${directory.path}/matter-devices.json');
     await file.writeAsString(
       MatterDeviceShare.encode(
