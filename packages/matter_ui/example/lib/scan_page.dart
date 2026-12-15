@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:matter_ui/matter_ui.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
 /// Reads a Matter QR code and returns its payload.
@@ -8,7 +9,7 @@ class MatterScanPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('扫描配对码')),
+      appBar: AppBar(title: Text(MatterUiText.of(context).scanQr)),
       body: MobileScanner(
         onDetect: (capture) {
           final value = capture.barcodes.isEmpty

@@ -6,10 +6,8 @@ import 'text.dart';
 import 'widgets.dart';
 
 /// The panel for [endpoint], chosen from its primary device type.
-Widget matterEndpointPanel(
-  MatterEndpointApi endpoint, {
-  MatterUiText text = const MatterUiText(),
-}) {
+Widget matterEndpointPanel(BuildContext context, MatterEndpointApi endpoint) {
+  final text = MatterUiText.of(context);
   final type = endpoint.primaryDeviceType;
   return switch (type) {
     DeviceTypeId.dimmableLight ||
@@ -23,11 +21,7 @@ Widget matterEndpointPanel(
     DeviceTypeId.onOffLight ||
     DeviceTypeId.onOffPlugInUnit ||
     DeviceTypeId.mountedOnOffControl ||
-    DeviceTypeId.cooktop => MatterOnOffPanel(
-      endpoint: endpoint,
-      onLabel: text.on,
-      offLabel: text.off,
-    ),
+    DeviceTypeId.cooktop => MatterOnOffPanel(endpoint: endpoint),
     DeviceTypeId.doorLock => MatterLockPanel(endpoint: endpoint, text: text),
     DeviceTypeId.windowCovering => MatterCoveringPanel(
       endpoint: endpoint,
@@ -146,11 +140,7 @@ Widget _withOnOff(MatterEndpointApi endpoint, MatterUiText text) {
     mainAxisSize: MainAxisSize.min,
     children: [
       if (endpoint.hasCluster(ClusterId.onOff))
-        MatterOnOffPanel(
-          endpoint: endpoint,
-          onLabel: text.on,
-          offLabel: text.off,
-        ),
+        MatterOnOffPanel(endpoint: endpoint),
     ],
   );
 }
@@ -180,11 +170,7 @@ class MatterLightPanel extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             if (endpoint.hasCluster(ClusterId.onOff))
-              MatterOnOffPanel(
-                endpoint: endpoint,
-                onLabel: text.on,
-                offLabel: text.off,
-              ),
+              MatterOnOffPanel(endpoint: endpoint),
             if (endpoint.hasCluster(ClusterId.levelControl))
               MatterCommandSlider(
                 icon: Icons.brightness_6_outlined,
@@ -454,11 +440,7 @@ class MatterThermostatPanel extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             if (endpoint.hasCluster(ClusterId.onOff))
-              MatterOnOffPanel(
-                endpoint: endpoint,
-                onLabel: text.on,
-                offLabel: text.off,
-              ),
+              MatterOnOffPanel(endpoint: endpoint),
             MatterMetric(
               label: text.room,
               value: room == null
@@ -564,11 +546,7 @@ class MatterFanPanel extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             if (endpoint.hasCluster(ClusterId.onOff))
-              MatterOnOffPanel(
-                endpoint: endpoint,
-                onLabel: text.on,
-                offLabel: text.off,
-              ),
+              MatterOnOffPanel(endpoint: endpoint),
             MatterChoiceChips(
               options: [
                 (FanSpeedControl.modeOff, text.off),
@@ -1050,11 +1028,7 @@ class MatterGenericPanel extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             if (endpoint.hasCluster(ClusterId.onOff))
-              MatterOnOffPanel(
-                endpoint: endpoint,
-                onLabel: text.on,
-                offLabel: text.off,
-              ),
+              MatterOnOffPanel(endpoint: endpoint),
             Text('${text.deviceTypes}: ${types.isEmpty ? '—' : types}'),
             for (final cluster in endpoint.serverClusters)
               _ClusterTile(endpoint: endpoint, cluster: cluster, text: text),

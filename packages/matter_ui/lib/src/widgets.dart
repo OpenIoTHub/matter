@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:matter/controls.dart';
 import 'package:matter/matter.dart';
 
+import 'text.dart';
+
 /// Rebuilds when [endpoint] reports a new attribute or online state.
 class MatterListen extends StatefulWidget {
   const MatterListen({
@@ -215,16 +217,9 @@ String matterReading(double? value, {int digits = 1}) {
 }
 
 class MatterOnOffPanel extends StatefulWidget {
-  const MatterOnOffPanel({
-    super.key,
-    required this.endpoint,
-    required this.onLabel,
-    required this.offLabel,
-  });
+  const MatterOnOffPanel({super.key, required this.endpoint});
 
   final MatterEndpointApi endpoint;
-  final String onLabel;
-  final String offLabel;
 
   @override
   State<MatterOnOffPanel> createState() => _MatterOnOffPanelState();
@@ -253,6 +248,7 @@ class _MatterOnOffPanelState extends State<MatterOnOffPanel> {
     return MatterListen(
       endpoint: widget.endpoint,
       builder: (context) {
+        final text = MatterUiText.of(context);
         final known = OnOffControl.isOn(widget.endpoint);
         final on = _pending ?? known ?? false;
         final enabled =
@@ -260,9 +256,7 @@ class _MatterOnOffPanelState extends State<MatterOnOffPanel> {
         return SwitchListTile(
           contentPadding: EdgeInsets.zero,
           secondary: Icon(on ? Icons.lightbulb : Icons.lightbulb_outline),
-          title: Text(
-            known == null ? '—' : (on ? widget.onLabel : widget.offLabel),
-          ),
+          title: Text(known == null ? '—' : (on ? text.on : text.off)),
           value: on,
           onChanged: enabled ? _set : null,
         );

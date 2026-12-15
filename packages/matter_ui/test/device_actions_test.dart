@@ -11,11 +11,7 @@ void main() {
           builder: (context) => Scaffold(
             body: FilledButton(
               onPressed: () async {
-                named = await promptMatterName(
-                  context,
-                  const MatterUiText(),
-                  'Lamp',
-                );
+                named = await promptMatterName(context, 'Lamp');
               },
               child: const Text('rename'),
             ),
@@ -31,5 +27,32 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(named, 'Desk lamp');
+  });
+
+  testWidgets('commission page follows the app locale', (tester) async {
+    late StateSetter setLocale;
+    var locale = const Locale('en');
+    await tester.pumpWidget(
+      StatefulBuilder(
+        builder: (context, setState) {
+          setLocale = setState;
+          return MaterialApp(
+            locale: locale,
+            localizationsDelegates: MatterUiLocalizations.delegates,
+            supportedLocales: MatterUiLocalizations.supportedLocales,
+            home: MatterCommissionPage(
+              commission: (_, _) async => throw UnimplementedError(),
+            ),
+          );
+        },
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Commission'), findsOneWidget);
+
+    setLocale(() => locale = const Locale('zh'));
+    await tester.pumpAndSettle();
+    expect(find.text('配网'), findsOneWidget);
+    expect(find.text('Commission'), findsNothing);
   });
 }

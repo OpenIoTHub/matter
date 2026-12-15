@@ -14,7 +14,6 @@ class MatterHomePage extends StatelessWidget {
     required this.controller,
     required this.directory,
     required this.onDirectoryChanged,
-    this.text = const MatterUiText(),
     this.actions = const <Widget>[],
     this.title,
   });
@@ -22,15 +21,14 @@ class MatterHomePage extends StatelessWidget {
   final MatterController controller;
   final MatterDirectory directory;
   final Future<void> Function(MatterDirectory directory) onDirectoryChanged;
-  final MatterUiText text;
   final List<Widget> actions;
   final String? title;
 
   Future<void> _add(BuildContext context) async {
+    final text = MatterUiText.of(context);
     final record = await Navigator.of(context).push<MatterNodeRecord>(
       MaterialPageRoute(
         builder: (context) => MatterCommissionPage(
-          text: text,
           commission: (code, onProgress) async {
             final added = await controller.commission(
               MatterPairingCode.parse(code),
@@ -66,6 +64,7 @@ class MatterHomePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final text = MatterUiText.of(context);
     final devices = directory.devices;
     return Scaffold(
       appBar: AppBar(title: Text(title ?? text.devices), actions: actions),
@@ -95,7 +94,6 @@ class MatterHomePage extends StatelessWidget {
                         builder: (context) => MatterNodePage(
                           controller: controller,
                           record: device,
-                          text: text,
                           onRename: (name) async {
                             _replace(
                               directory,
@@ -124,11 +122,7 @@ class MatterHomePage extends StatelessWidget {
                     ],
                     onSelected: (action) async {
                       if (action == 'rename') {
-                        final name = await promptMatterName(
-                          context,
-                          text,
-                          title,
-                        );
+                        final name = await promptMatterName(context, title);
                         if (name == null || name.isEmpty || !context.mounted) {
                           return;
                         }
@@ -144,7 +138,6 @@ class MatterHomePage extends StatelessWidget {
                         context,
                         controller: controller,
                         record: device,
-                        text: text,
                       );
                       if (!removed || !context.mounted) return;
                       directory.devices.removeWhere(
@@ -174,7 +167,6 @@ class MatterCommissionPage extends StatefulWidget {
   const MatterCommissionPage({
     super.key,
     required this.commission,
-    this.text = const MatterUiText(),
     this.initialCode = '',
   });
 
@@ -183,7 +175,6 @@ class MatterCommissionPage extends StatefulWidget {
     void Function(CommissioningStage stage) onProgress,
   )
   commission;
-  final MatterUiText text;
   final String initialCode;
 
   @override
@@ -237,8 +228,9 @@ class _MatterCommissionPageState extends State<MatterCommissionPage> {
 
   @override
   Widget build(BuildContext context) {
+    final text = MatterUiText.of(context);
     return Scaffold(
-      appBar: AppBar(title: Text(widget.text.addDevice)),
+      appBar: AppBar(title: Text(text.addDevice)),
       body: ListView(
         padding: const EdgeInsets.all(24),
         children: [
@@ -246,17 +238,15 @@ class _MatterCommissionPageState extends State<MatterCommissionPage> {
             controller: _code,
             enabled: !_busy,
             decoration: InputDecoration(
-              labelText: widget.text.pairingCode,
-              hintText: widget.text.pairingHint,
+              labelText: text.pairingCode,
+              hintText: text.pairingHint,
             ),
             onSubmitted: (_) => _submit(),
           ),
           const SizedBox(height: 16),
           FilledButton(
             onPressed: _busy || _code.text.trim().isEmpty ? null : _submit,
-            child: Text(
-              _busy ? widget.text.commissioning : widget.text.commission,
-            ),
+            child: Text(_busy ? text.commissioning : text.commission),
           ),
           if (_stage != null) ...[
             const SizedBox(height: 24),
@@ -274,14 +264,12 @@ class MatterNodePage extends StatefulWidget {
     super.key,
     required this.controller,
     required this.record,
-    this.text = const MatterUiText(),
     this.onRename,
     this.onRemove,
   });
 
   final MatterController controller;
   final MatterNodeRecord record;
-  final MatterUiText text;
   final Future<void> Function(String name)? onRename;
   final Future<void> Function()? onRemove;
 
@@ -316,7 +304,6 @@ class _MatterNodePageState extends State<MatterNodePage> {
   Future<void> _rename() async {
     final name = await promptMatterName(
       context,
-      widget.text,
       _record.name.isEmpty ? _record.key : _record.name,
     );
     if (name == null || name.isEmpty || !mounted) return;
@@ -329,7 +316,6 @@ class _MatterNodePageState extends State<MatterNodePage> {
       context,
       controller: widget.controller,
       record: _record,
-      text: widget.text,
     );
     if (!removed || !mounted) return;
     await widget.onRemove?.call();
@@ -338,7 +324,7 @@ class _MatterNodePageState extends State<MatterNodePage> {
 
   @override
   Widget build(BuildContext context) {
-    final text = widget.text;
+    final text = MatterUiText.of(context);
     final title = _record.name.isEmpty ? _record.key : _record.name;
     final endpoints = [
       for (final info in _endpoints.endpoints)
@@ -388,7 +374,7 @@ class _MatterNodePageState extends State<MatterNodePage> {
                   : _endpoints.endpoint(info).name,
               style: Theme.of(context).textTheme.titleMedium,
             ),
-            matterEndpointPanel(_endpoints.endpoint(info), text: text),
+            matterEndpointPanel(context, _endpoints.endpoint(info)),
           ],
         ],
       ),

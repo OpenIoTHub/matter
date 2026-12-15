@@ -1,4 +1,9 @@
+import 'package:flutter/widgets.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+
 /// Strings for [matter_ui]. Defaults are English. [MatterUiText.zh] is Chinese.
+///
+/// Widgets read [MatterUiText.of]. Changing [MaterialApp.locale] rebuilds them.
 class MatterUiText {
   const MatterUiText({
     this.devices = 'Devices',
@@ -28,6 +33,9 @@ class MatterUiText {
     this.deleteOffline =
         'The device is unreachable. Remove it from this app only?',
     this.cancel = 'Cancel',
+    this.language = 'Language',
+    this.followSystem = 'System',
+    this.scanQr = 'Scan pairing code',
     this.on = 'On',
     this.off = 'Off',
     this.brightness = 'Brightness',
@@ -102,6 +110,9 @@ class MatterUiText {
     deleteConfirm: '从控制器删除这台设备，并尝试解除配对？',
     deleteOffline: '设备连不上。只从本应用里删除？',
     cancel: '取消',
+    language: '语言',
+    followSystem: '跟随系统',
+    scanQr: '扫描配对码',
     on: '开',
     off: '关',
     brightness: '亮度',
@@ -174,6 +185,9 @@ class MatterUiText {
   final String deleteConfirm;
   final String deleteOffline;
   final String cancel;
+  final String language;
+  final String followSystem;
+  final String scanQr;
   final String on;
   final String off;
   final String brightness;
@@ -219,4 +233,49 @@ class MatterUiText {
   final String enable;
   final String disable;
   final String state;
+
+  /// The strings for the current locale. English when no delegate is installed.
+  static MatterUiText of(BuildContext context) {
+    return Localizations.of<MatterUiLocalizations>(
+          context,
+          MatterUiLocalizations,
+        )?.text ??
+        const MatterUiText();
+  }
+}
+
+/// Locale data for [MatterUiText].
+class MatterUiLocalizations {
+  const MatterUiLocalizations(this.text);
+
+  final MatterUiText text;
+
+  static const List<Locale> supportedLocales = [Locale('en'), Locale('zh')];
+
+  static const List<LocalizationsDelegate<dynamic>> delegates = [
+    MatterUiLocalizationsDelegate(),
+    GlobalMaterialLocalizations.delegate,
+    GlobalWidgetsLocalizations.delegate,
+    GlobalCupertinoLocalizations.delegate,
+  ];
+}
+
+/// Loads [MatterUiText.zh] for Chinese and English for every other language.
+class MatterUiLocalizationsDelegate
+    extends LocalizationsDelegate<MatterUiLocalizations> {
+  const MatterUiLocalizationsDelegate();
+
+  @override
+  bool isSupported(Locale locale) => true;
+
+  @override
+  Future<MatterUiLocalizations> load(Locale locale) async {
+    final chinese = locale.languageCode.toLowerCase() == 'zh';
+    return MatterUiLocalizations(
+      chinese ? MatterUiText.zh : const MatterUiText(),
+    );
+  }
+
+  @override
+  bool shouldReload(MatterUiLocalizationsDelegate old) => false;
 }

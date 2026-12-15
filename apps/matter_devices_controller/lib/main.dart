@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:matter/matter.dart';
@@ -6,6 +7,25 @@ import 'package:matter_ui/matter_ui.dart';
 import 'package:path_provider/path_provider.dart';
 
 import 'scan_page.dart';
+
+/// `system` follows the phone or desktop language. `en` and `zh` are fixed.
+enum ControllerLanguage {
+  system,
+  en,
+  zh;
+
+  static ControllerLanguage parse(String? value) => switch (value) {
+    'en' => ControllerLanguage.en,
+    'zh' => ControllerLanguage.zh,
+    _ => ControllerLanguage.system,
+  };
+
+  Locale? get locale => switch (this) {
+    ControllerLanguage.system => null,
+    ControllerLanguage.en => const Locale('en'),
+    ControllerLanguage.zh => const Locale('zh'),
+  };
+}
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -17,15 +37,18 @@ Future<void> main() async {
       : MatterDirectory.decode(saved);
   final link = await LocalMatterLink.open();
   final controller = MatterController(fabric: directory.fabric, link: link);
-  final language =
-      WidgetsBinding.instance.platformDispatcher.locale.languageCode;
+  final languageFile = File('${support.path}/language');
+  final language = ControllerLanguage.parse(
+    await languageFile.exists() ? await languageFile.readAsString() : null,
+  );
   runApp(
     MatterDevicesApp(
       storage: storage,
+      languageFile: languageFile,
       directory: directory,
       controller: controller,
       link: link,
-      text: language == 'zh' ? MatterUiText.zh : const MatterUiText(),
+      language: language,
     ),
   );
 }
@@ -34,23 +57,32 @@ class MatterDevicesApp extends StatefulWidget {
   const MatterDevicesApp({
     super.key,
     required this.storage,
+    required this.languageFile,
     required this.directory,
     required this.controller,
     required this.link,
-    required this.text,
+    required this.language,
   });
 
   final FileMatterStorage storage;
+  final File languageFile;
   final MatterDirectory directory;
   final MatterController controller;
   final LocalMatterLink link;
-  final MatterUiText text;
+  final ControllerLanguage language;
 
   @override
   State<MatterDevicesApp> createState() => _MatterDevicesAppState();
 }
 
 class _MatterDevicesAppState extends State<MatterDevicesApp> {
+  late ControllerLanguage _language = widget.language;
+
+  Future<void> _setLanguage(ControllerLanguage language) async {
+    setState(() => _language = language);
+    await widget.languageFile.writeAsString(language.name);
+  }
+
   @override
   void dispose() {
     unawaited(widget.controller.close());
@@ -89,7 +121,6 @@ class _MatterDevicesAppState extends State<MatterDevicesApp> {
         builder: (context) => MatterNodePage(
           controller: widget.controller,
           record: record,
-          text: widget.text,
           onRename: (name) async {
             _remember(record.copyWith(name: name));
             await _save();
@@ -109,7 +140,6 @@ class _MatterDevicesAppState extends State<MatterDevicesApp> {
     final selection = await Navigator.of(context).push<MatterDiscoverSelection>(
       MaterialPageRoute(
         builder: (context) => MatterDiscoverPage(
-          text: widget.text,
           directory: widget.directory,
           discover: () =>
               widget.controller.discover(timeout: const Duration(seconds: 4)),
@@ -134,7 +164,6 @@ class _MatterDevicesAppState extends State<MatterDevicesApp> {
     final record = await Navigator.of(context).push<MatterNodeRecord>(
       MaterialPageRoute(
         builder: (context) => MatterCommissionPage(
-          text: widget.text,
           initialCode: initialCode,
           commission: (code, onProgress) =>
               _commission(MatterPairingCode.parse(code), onProgress),
@@ -158,26 +187,53 @@ class _MatterDevicesAppState extends State<MatterDevicesApp> {
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'Matter Devices Controller',
+      locale: _language.locale,
+      localizationsDelegates: MatterUiLocalizations.delegates,
+      supportedLocales: MatterUiLocalizations.supportedLocales,
       home: Builder(
-        builder: (context) => MatterHomePage(
-          controller: widget.controller,
-          directory: widget.directory,
-          onDirectoryChanged: (_) => _save(),
-          text: widget.text,
-          title: 'Matter Devices Controller',
-          actions: [
-            IconButton(
-              tooltip: widget.text.discover,
-              onPressed: () => _discover(context),
-              icon: const Icon(Icons.wifi_find),
-            ),
-            IconButton(
-              tooltip: widget.text.pairingCode,
-              onPressed: () => _scan(context),
-              icon: const Icon(Icons.qr_code_scanner),
-            ),
-          ],
-        ),
+        builder: (context) {
+          final text = MatterUiText.of(context);
+          return MatterHomePage(
+            controller: widget.controller,
+            directory: widget.directory,
+            onDirectoryChanged: (_) => _save(),
+            title: 'Matter Devices Controller',
+            actions: [
+              PopupMenuButton<ControllerLanguage>(
+                tooltip: text.language,
+                icon: const Icon(Icons.language),
+                onSelected: _setLanguage,
+                itemBuilder: (context) => [
+                  CheckedPopupMenuItem(
+                    value: ControllerLanguage.system,
+                    checked: _language == ControllerLanguage.system,
+                    child: Text(text.followSystem),
+                  ),
+                  CheckedPopupMenuItem(
+                    value: ControllerLanguage.en,
+                    checked: _language == ControllerLanguage.en,
+                    child: const Text('English'),
+                  ),
+                  CheckedPopupMenuItem(
+                    value: ControllerLanguage.zh,
+                    checked: _language == ControllerLanguage.zh,
+                    child: const Text('中文'),
+                  ),
+                ],
+              ),
+              IconButton(
+                tooltip: text.discover,
+                onPressed: () => _discover(context),
+                icon: const Icon(Icons.wifi_find),
+              ),
+              IconButton(
+                tooltip: text.scanQr,
+                onPressed: () => _scan(context),
+                icon: const Icon(Icons.qr_code_scanner),
+              ),
+            ],
+          );
+        },
       ),
     );
   }

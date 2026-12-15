@@ -10,13 +10,7 @@ void main() {
     final endpoint = FakeEndpoint();
     await tester.pumpWidget(
       MaterialApp(
-        home: Scaffold(
-          body: MatterOnOffPanel(
-            endpoint: endpoint,
-            onLabel: 'On',
-            offLabel: 'Off',
-          ),
-        ),
+        home: Scaffold(body: MatterOnOffPanel(endpoint: endpoint)),
       ),
     );
 

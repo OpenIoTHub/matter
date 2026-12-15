@@ -23,7 +23,6 @@ class MatterDiscoverPage extends StatefulWidget {
     required this.discover,
     required this.commission,
     required this.directory,
-    this.text = const MatterUiText(),
   });
 
   final Future<List<MatterDiscoveredDevice>> Function() discover;
@@ -37,7 +36,6 @@ class MatterDiscoverPage extends StatefulWidget {
   commission;
 
   final MatterDirectory directory;
-  final MatterUiText text;
 
   @override
   State<MatterDiscoverPage> createState() => _MatterDiscoverPageState();
@@ -87,7 +85,6 @@ class _MatterDiscoverPageState extends State<MatterDiscoverPage> {
     final record = await Navigator.of(context).push<MatterNodeRecord>(
       MaterialPageRoute(
         builder: (context) => MatterCommissionPage(
-          text: widget.text,
           commission: (code, onProgress) =>
               widget.commission(device, code, onProgress),
         ),
@@ -99,7 +96,7 @@ class _MatterDiscoverPageState extends State<MatterDiscoverPage> {
 
   @override
   Widget build(BuildContext context) {
-    final text = widget.text;
+    final text = MatterUiText.of(context);
     final commissionable = [
       for (final device in _found)
         if (device.isCommissionable) device,

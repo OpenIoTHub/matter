@@ -4,21 +4,16 @@ import 'package:matter/matter.dart';
 import 'text.dart';
 
 /// Asks for a new device name. Returns null when the user cancels or submits a blank name.
-Future<String?> promptMatterName(
-  BuildContext context,
-  MatterUiText text,
-  String initial,
-) {
+Future<String?> promptMatterName(BuildContext context, String initial) {
   return showDialog<String>(
     context: context,
-    builder: (context) => _NameDialog(text: text, initial: initial),
+    builder: (context) => _NameDialog(initial: initial),
   );
 }
 
 class _NameDialog extends StatefulWidget {
-  const _NameDialog({required this.text, required this.initial});
+  const _NameDialog({required this.initial});
 
-  final MatterUiText text;
   final String initial;
 
   @override
@@ -43,20 +38,21 @@ class _NameDialogState extends State<_NameDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final text = MatterUiText.of(context);
     return AlertDialog(
-      title: Text(widget.text.rename),
+      title: Text(text.rename),
       content: TextField(
         controller: _controller,
         autofocus: true,
-        decoration: InputDecoration(labelText: widget.text.renameHint),
+        decoration: InputDecoration(labelText: text.renameHint),
         onSubmitted: (_) => _submit(),
       ),
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: Text(widget.text.cancel),
+          child: Text(text.cancel),
         ),
-        FilledButton(onPressed: _submit, child: Text(widget.text.rename)),
+        FilledButton(onPressed: _submit, child: Text(text.rename)),
       ],
     );
   }
@@ -69,8 +65,8 @@ Future<bool> removeMatterDevice(
   BuildContext context, {
   required MatterController controller,
   required MatterNodeRecord record,
-  required MatterUiText text,
 }) async {
+  final text = MatterUiText.of(context);
   final confirmed = await showDialog<bool>(
     context: context,
     builder: (context) => AlertDialog(

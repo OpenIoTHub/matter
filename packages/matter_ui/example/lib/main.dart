@@ -66,7 +66,6 @@ class _MatterExampleAppState extends State<MatterExampleApp> {
     final record = await Navigator.of(context).push<MatterNodeRecord>(
       MaterialPageRoute(
         builder: (context) => MatterCommissionPage(
-          text: MatterUiText.zh,
           initialCode: code,
           commission: (pairing, onProgress) async {
             final added = await widget.controller.commission(
@@ -102,12 +101,13 @@ class _MatterExampleAppState extends State<MatterExampleApp> {
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'Matter',
+      localizationsDelegates: MatterUiLocalizations.delegates,
+      supportedLocales: MatterUiLocalizations.supportedLocales,
       home: Builder(
         builder: (context) => MatterHomePage(
           controller: widget.controller,
           directory: widget.directory,
           onDirectoryChanged: _save,
-          text: MatterUiText.zh,
           actions: [
             IconButton(
               tooltip: '扫描配对码',

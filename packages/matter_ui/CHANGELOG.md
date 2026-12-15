@@ -1,3 +1,7 @@
+## 0.1.3
+
+- Follow the app locale. Chinese and English strings update when `MaterialApp.locale` changes.
+
 ## 0.1.2
 
 - Rename a saved device, and delete it from the list even when it is offline.
