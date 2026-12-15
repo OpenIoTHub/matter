@@ -74,10 +74,30 @@ class MatterHomePage extends StatelessWidget {
         label: Text(text.addDevice),
       ),
       body: devices.isEmpty
-          ? Center(child: Text(text.noDevices))
-          : ListView.separated(
+          ? Center(
+              child: Padding(
+                padding: const EdgeInsets.all(32),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.devices_other_outlined,
+                      size: 56,
+                      color: Theme.of(context).colorScheme.primary,
+                    ),
+                    const SizedBox(height: 16),
+                    Text(
+                      text.noDevices,
+                      style: Theme.of(context).textTheme.titleMedium,
+                      textAlign: TextAlign.center,
+                    ),
+                  ],
+                ),
+              ),
+            )
+          : ListView.builder(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
               itemCount: devices.length,
-              separatorBuilder: (_, _) => const Divider(height: 1),
               itemBuilder: (context, index) {
                 final device = devices[index];
                 final title = device.name.isEmpty ? device.key : device.name;
@@ -85,66 +105,84 @@ class MatterHomePage extends StatelessWidget {
                   if (device.vendorName.isNotEmpty) device.vendorName,
                   if (device.productName.isNotEmpty) device.productName,
                 ].join(' ');
-                return ListTile(
-                  title: Text(title),
-                  subtitle: Text(subtitle.isEmpty ? device.key : subtitle),
-                  onTap: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (context) => MatterNodePage(
-                          controller: controller,
-                          record: device,
-                          onRename: (name) async {
-                            _replace(
-                              directory,
-                              device.nodeId,
-                              device.copyWith(name: name),
-                            );
-                            await onDirectoryChanged(directory);
-                          },
-                          onRemove: () async {
-                            directory.devices.removeWhere(
-                              (item) => item.nodeId == device.nodeId,
-                            );
-                            await onDirectoryChanged(directory);
-                          },
+                final scheme = Theme.of(context).colorScheme;
+                return Card(
+                  margin: const EdgeInsets.symmetric(vertical: 6),
+                  child: ListTile(
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 6,
+                    ),
+                    leading: CircleAvatar(
+                      backgroundColor: scheme.primaryContainer,
+                      foregroundColor: scheme.onPrimaryContainer,
+                      child: const Icon(Icons.hub_outlined),
+                    ),
+                    title: Text(title),
+                    subtitle: Text(subtitle.isEmpty ? device.key : subtitle),
+                    onTap: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (context) => MatterNodePage(
+                            controller: controller,
+                            record: device,
+                            onRename: (name) async {
+                              _replace(
+                                directory,
+                                device.nodeId,
+                                device.copyWith(name: name),
+                              );
+                              await onDirectoryChanged(directory);
+                            },
+                            onRemove: () async {
+                              directory.devices.removeWhere(
+                                (item) => item.nodeId == device.nodeId,
+                              );
+                              await onDirectoryChanged(directory);
+                            },
+                          ),
                         ),
-                      ),
-                    );
-                  },
-                  trailing: PopupMenuButton<String>(
-                    itemBuilder: (context) => [
-                      PopupMenuItem(value: 'rename', child: Text(text.rename)),
-                      PopupMenuItem(
-                        value: 'delete',
-                        child: Text(text.deleteDevice),
-                      ),
-                    ],
-                    onSelected: (action) async {
-                      if (action == 'rename') {
-                        final name = await promptMatterName(context, title);
-                        if (name == null || name.isEmpty || !context.mounted) {
+                      );
+                    },
+                    trailing: PopupMenuButton<String>(
+                      itemBuilder: (context) => [
+                        PopupMenuItem(
+                          value: 'rename',
+                          child: Text(text.rename),
+                        ),
+                        PopupMenuItem(
+                          value: 'delete',
+                          child: Text(text.deleteDevice),
+                        ),
+                      ],
+                      onSelected: (action) async {
+                        if (action == 'rename') {
+                          final name = await promptMatterName(context, title);
+                          if (name == null ||
+                              name.isEmpty ||
+                              !context.mounted) {
+                            return;
+                          }
+                          _replace(
+                            directory,
+                            device.nodeId,
+                            device.copyWith(name: name),
+                          );
+                          await onDirectoryChanged(directory);
                           return;
                         }
-                        _replace(
-                          directory,
-                          device.nodeId,
-                          device.copyWith(name: name),
+                        final removed = await removeMatterDevice(
+                          context,
+                          controller: controller,
+                          record: device,
+                        );
+                        if (!removed || !context.mounted) return;
+                        directory.devices.removeWhere(
+                          (item) => item.nodeId == device.nodeId,
                         );
                         await onDirectoryChanged(directory);
-                        return;
-                      }
-                      final removed = await removeMatterDevice(
-                        context,
-                        controller: controller,
-                        record: device,
-                      );
-                      if (!removed || !context.mounted) return;
-                      directory.devices.removeWhere(
-                        (item) => item.nodeId == device.nodeId,
-                      );
-                      await onDirectoryChanged(directory);
-                    },
+                      },
+                    ),
                   ),
                 );
               },
@@ -232,25 +270,41 @@ class _MatterCommissionPageState extends State<MatterCommissionPage> {
     return Scaffold(
       appBar: AppBar(title: Text(text.addDevice)),
       body: ListView(
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
         children: [
+          Text(
+            text.pairingHint,
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: 16),
           TextField(
             controller: _code,
             enabled: !_busy,
+            textInputAction: TextInputAction.done,
             decoration: InputDecoration(
               labelText: text.pairingCode,
-              hintText: text.pairingHint,
+              prefixIcon: const Icon(Icons.pin_outlined),
             ),
             onSubmitted: (_) => _submit(),
           ),
-          const SizedBox(height: 16),
-          FilledButton(
+          const SizedBox(height: 20),
+          FilledButton.icon(
             onPressed: _busy || _code.text.trim().isEmpty ? null : _submit,
-            child: Text(_busy ? text.commissioning : text.commission),
+            icon: _busy
+                ? const SizedBox.square(
+                    dimension: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.link),
+            label: Text(_busy ? text.commissioning : text.commission),
           ),
           if (_stage != null) ...[
             const SizedBox(height: 24),
-            Text(_stage!.name),
+            LinearProgressIndicator(),
+            const SizedBox(height: 12),
+            Text(_stage!.name, style: Theme.of(context).textTheme.titleSmall),
           ],
         ],
       ),
@@ -357,26 +411,87 @@ class _MatterNodePageState extends State<MatterNodePage> {
         ],
       ),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
         children: [
-          Text(status),
-          if (_endpoints.lastError != null) Text('${_endpoints.lastError}'),
+          _StatusChip(label: status, state: _node.state),
+          if (_endpoints.lastError != null) ...[
+            const SizedBox(height: 12),
+            Text(
+              '${_endpoints.lastError}',
+              style: TextStyle(color: Theme.of(context).colorScheme.error),
+            ),
+          ],
           if (endpoints.isEmpty)
             const Padding(
-              padding: EdgeInsets.all(24),
+              padding: EdgeInsets.all(32),
               child: Center(child: CircularProgressIndicator()),
             ),
           for (final info in endpoints) ...[
-            const Divider(),
-            Text(
-              _endpoints.endpoint(info).name.isEmpty
-                  ? (DeviceTypeId.name(info.primaryDeviceType!) ?? '${info.id}')
-                  : _endpoints.endpoint(info).name,
-              style: Theme.of(context).textTheme.titleMedium,
+            const SizedBox(height: 12),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      _endpoints.endpoint(info).name.isEmpty
+                          ? (DeviceTypeId.name(info.primaryDeviceType!) ??
+                                '${info.id}')
+                          : _endpoints.endpoint(info).name,
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    matterEndpointPanel(context, _endpoints.endpoint(info)),
+                  ],
+                ),
+              ),
             ),
-            matterEndpointPanel(context, _endpoints.endpoint(info)),
           ],
         ],
+      ),
+    );
+  }
+}
+
+class _StatusChip extends StatelessWidget {
+  const _StatusChip({required this.label, required this.state});
+
+  final String label;
+  final MatterNodeState state;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final (background, foreground) = switch (state) {
+      MatterNodeState.connected => (
+        scheme.primaryContainer,
+        scheme.onPrimaryContainer,
+      ),
+      MatterNodeState.connecting => (
+        scheme.tertiaryContainer,
+        scheme.onTertiaryContainer,
+      ),
+      MatterNodeState.disconnected => (
+        scheme.errorContainer,
+        scheme.onErrorContainer,
+      ),
+    };
+    return Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: background,
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          child: Text(
+            label,
+            style: Theme.of(
+              context,
+            ).textTheme.labelLarge?.copyWith(color: foreground),
+          ),
+        ),
       ),
     );
   }

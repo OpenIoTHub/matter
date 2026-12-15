@@ -1,7 +1,7 @@
 name: matter_devices_controller
 description: Matter Devices Controller discovers and controls Matter devices on the local network.
 publish_to: none
-version: 1.0.0+1
+version: 1.1.0+2
 
 environment:
   sdk: ^3.8.0
@@ -13,7 +13,7 @@ dependencies:
   flutter:
     sdk: flutter
   matter: ^2.0.0
-  matter_ui: ^0.1.13
+  matter_ui: ^0.1.14
   mobile_scanner: ^7.1.0
   path_provider: ^2.1.0
 

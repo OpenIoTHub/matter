@@ -1,3 +1,7 @@
+## 0.1.14
+
+- Show devices, discovery results, and controls on cards, with an empty state and a connection chip.
+
 ## 0.1.13
 
 - Add Odia, Burmese, Amharic, Sinhala, and Khmer.

@@ -128,6 +128,7 @@ class _MatterDiscoverPageState extends State<MatterDiscoverPage> {
               ),
             )
           : ListView(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
               children: [
                 if (_error != null)
                   Padding(
@@ -193,15 +194,23 @@ class _DeviceTile extends StatelessWidget {
     final where = device.addresses.isEmpty
         ? '${device.host}:${device.port}'
         : device.addresses.join(', ');
-    return ListTile(
-      leading: Icon(
-        device.isCommissionable
-            ? Icons.add_circle_outline
-            : Icons.router_outlined,
+    final scheme = Theme.of(context).colorScheme;
+    return Card(
+      margin: const EdgeInsets.symmetric(vertical: 6),
+      child: ListTile(
+        leading: CircleAvatar(
+          backgroundColor: scheme.secondaryContainer,
+          foregroundColor: scheme.onSecondaryContainer,
+          child: Icon(
+            device.isCommissionable
+                ? Icons.add_circle_outline
+                : Icons.router_outlined,
+          ),
+        ),
+        title: Text(name),
+        subtitle: Text(where),
+        onTap: onTap,
       ),
-      title: Text(name),
-      subtitle: Text(where),
-      onTap: onTap,
     );
   }
 }

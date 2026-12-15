@@ -1,0 +1,135 @@
+name: Release Matter Devices Controller
+
+on:
+  push:
+    tags:
+      - 'controller-v[0-9]+.[0-9]+.[0-9]+*'
+
+jobs:
+  android:
+    name: Android
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.9'
+          channel: stable
+      - name: Resolve packages
+        run: flutter pub get
+      - name: Build
+        working-directory: apps/matter_devices_controller
+        run: |
+          version="${GITHUB_REF_NAME#controller-v}"
+          flutter build apk --release
+          flutter build appbundle --release
+          cp build/app/outputs/flutter-apk/app-release.apk \
+            "$RUNNER_TEMP/MatterDevicesController-${version}-android.apk"
+          cp build/app/outputs/bundle/release/app-release.aab \
+            "$RUNNER_TEMP/MatterDevicesController-${version}-android.aab"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android
+          path: |
+            ${{ runner.temp }}/MatterDevicesController-*-android.apk
+            ${{ runner.temp }}/MatterDevicesController-*-android.aab
+
+  linux:
+    name: Linux
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Linux build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.9'
+          channel: stable
+      - name: Resolve packages
+        run: flutter pub get
+      - name: Build
+        working-directory: apps/matter_devices_controller
+        run: |
+          version="${GITHUB_REF_NAME#controller-v}"
+          flutter config --enable-linux-desktop
+          flutter build linux --release
+          tar -C build/linux/x64/release/bundle -czf \
+            "$RUNNER_TEMP/MatterDevicesController-${version}-linux-x64.tar.gz" .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux
+          path: ${{ runner.temp }}/MatterDevicesController-*-linux-x64.tar.gz
+
+  windows:
+    name: Windows
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.9'
+          channel: stable
+      - name: Resolve packages
+        run: flutter pub get
+      - name: Build
+        shell: pwsh
+        working-directory: apps/matter_devices_controller
+        run: |
+          $version = $env:GITHUB_REF_NAME.Substring('controller-v'.Length)
+          flutter config --enable-windows-desktop
+          flutter build windows --release
+          Compress-Archive -Path build\windows\x64\runner\Release\* -DestinationPath "$env:RUNNER_TEMP\MatterDevicesController-$version-windows-x64.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: ${{ runner.temp }}\MatterDevicesController-*-windows-x64.zip
+
+  apple:
+    name: Apple
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.9'
+          channel: stable
+      - name: Resolve packages
+        run: flutter pub get
+      - name: Build
+        working-directory: apps/matter_devices_controller
+        run: |
+          version="${GITHUB_REF_NAME#controller-v}"
+          flutter config --enable-macos-desktop
+          flutter build macos --release
+          flutter build ios --release --no-codesign
+          app=$(find build/macos/Build/Products/Release -maxdepth 1 -name '*.app' -print -quit)
+          ditto -c -k --keepParent "$app" \
+            "$RUNNER_TEMP/MatterDevicesController-${version}-macos.zip"
+          ios=$(find build/ios/iphoneos -maxdepth 1 -name '*.app' -print -quit)
+          ditto -c -k --keepParent "$ios" \
+            "$RUNNER_TEMP/MatterDevicesController-${version}-ios-unsigned.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apple
+          path: ${{ runner.temp }}/MatterDevicesController-*.zip
+
+  release:
+    name: GitHub release
+    needs: [android, linux, windows, apple]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*
+          body: |
+            Matter Devices Controller for Android, iOS, macOS, Linux, and Windows.
+
+            The Android package is signed with the debug key so it can be installed directly. It is not a Play Store upload. The iOS archive is unsigned. macOS may need to be opened with the system override the first time.
