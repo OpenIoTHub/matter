@@ -38,4 +38,6 @@ matter read <node> <endpoint> <cluster> <attribute>
 
 Credentials, including the fabric root key, are stored in `~/.config/matter/matter.json` unless you pass `--store`.
 
+A short program that discovers devices and commissions one is in [`example/main.dart`](example/main.dart).
+
 Flutter screens live in [`matter_ui`](https://pub.dev/packages/matter_ui).

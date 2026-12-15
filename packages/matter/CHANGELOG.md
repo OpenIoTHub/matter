@@ -1,6 +1,7 @@
 ## 2.0.4
 
 - Share a fabric and its devices with another controller. The file carries the shared root key, and the importer joins as its own controller.
+- Add `example/main.dart`, so pub.dev can show the Example tab.
 
 ## 2.0.3
 
