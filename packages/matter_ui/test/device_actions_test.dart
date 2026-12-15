@@ -54,5 +54,13 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('配网'), findsOneWidget);
     expect(find.text('Commission'), findsNothing);
+
+    setLocale(() => locale = const Locale('es'));
+    await tester.pumpAndSettle();
+    expect(find.text('Emparejar'), findsOneWidget);
+
+    setLocale(() => locale = const Locale('ja'));
+    await tester.pumpAndSettle();
+    expect(find.text('ペアリング'), findsOneWidget);
   });
 }

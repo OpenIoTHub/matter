@@ -8,15 +8,25 @@ import 'package:path_provider/path_provider.dart';
 
 import 'scan_page.dart';
 
-/// `system` follows the phone or desktop language. `en` and `zh` are fixed.
+/// `system` follows the phone or desktop language. The other values are fixed.
 enum ControllerLanguage {
   system,
   en,
-  zh;
+  zh,
+  es,
+  fr,
+  de,
+  ja,
+  ko;
 
   static ControllerLanguage parse(String? value) => switch (value) {
     'en' => ControllerLanguage.en,
     'zh' => ControllerLanguage.zh,
+    'es' => ControllerLanguage.es,
+    'fr' => ControllerLanguage.fr,
+    'de' => ControllerLanguage.de,
+    'ja' => ControllerLanguage.ja,
+    'ko' => ControllerLanguage.ko,
     _ => ControllerLanguage.system,
   };
 
@@ -24,6 +34,23 @@ enum ControllerLanguage {
     ControllerLanguage.system => null,
     ControllerLanguage.en => const Locale('en'),
     ControllerLanguage.zh => const Locale('zh'),
+    ControllerLanguage.es => const Locale('es'),
+    ControllerLanguage.fr => const Locale('fr'),
+    ControllerLanguage.de => const Locale('de'),
+    ControllerLanguage.ja => const Locale('ja'),
+    ControllerLanguage.ko => const Locale('ko'),
+  };
+
+  /// Name shown in the language menu, in that language.
+  String get nativeName => switch (this) {
+    ControllerLanguage.system => '',
+    ControllerLanguage.en => 'English',
+    ControllerLanguage.zh => '中文',
+    ControllerLanguage.es => 'Español',
+    ControllerLanguage.fr => 'Français',
+    ControllerLanguage.de => 'Deutsch',
+    ControllerLanguage.ja => '日本語',
+    ControllerLanguage.ko => '한국어',
   };
 }
 
@@ -219,6 +246,18 @@ class _MatterDevicesAppState extends State<MatterDevicesApp> {
                     checked: _language == ControllerLanguage.zh,
                     child: const Text('中文'),
                   ),
+                  for (final language in const [
+                    ControllerLanguage.es,
+                    ControllerLanguage.fr,
+                    ControllerLanguage.de,
+                    ControllerLanguage.ja,
+                    ControllerLanguage.ko,
+                  ])
+                    CheckedPopupMenuItem(
+                      value: language,
+                      checked: _language == language,
+                      child: Text(language.nativeName),
+                    ),
                 ],
               ),
               IconButton(

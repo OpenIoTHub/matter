@@ -13,7 +13,7 @@ dependencies:
   flutter:
     sdk: flutter
   matter: ^2.0.0
-  matter_ui: ^0.1.3
+  matter_ui: ^0.1.4
   mobile_scanner: ^7.1.0
   path_provider: ^2.1.0
 

@@ -1,3 +1,7 @@
+## 0.1.4
+
+- Add Spanish, French, German, Japanese, and Korean. They follow `MaterialApp.locale`.
+
 ## 0.1.3
 
 - Follow the app locale. Chinese and English strings update when `MaterialApp.locale` changes.
