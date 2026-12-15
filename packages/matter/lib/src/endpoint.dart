@@ -106,7 +106,8 @@ class MatterNodeEndpoints {
 
   List<MatterEndpointInfo> get endpoints => node.endpoints;
 
-  MatterEndpointApi endpoint(MatterEndpointInfo info) => _NodeEndpoint(this, info);
+  MatterEndpointApi endpoint(MatterEndpointInfo info) =>
+      _NodeEndpoint(this, info);
 
   void reconnect() => node.reconnectNow();
 

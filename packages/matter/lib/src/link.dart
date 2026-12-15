@@ -15,7 +15,8 @@ import 'session.dart';
 import 'transport/datagram.dart';
 
 export 'discovery/matter_discovery.dart';
-export 'transport/datagram.dart' show DatagramAddress, DatagramChannel, DatagramPacket;
+export 'transport/datagram.dart'
+    show DatagramAddress, DatagramChannel, DatagramPacket;
 
 /// 到设备所在局域网的链路。
 abstract interface class MatterLink {
@@ -58,7 +59,9 @@ class LocalMatterLink implements MatterLink {
   @override
   Future<List<MatterDiscoveredDevice>> discover({
     List<String> kinds = MatterDeviceKinds.all,
-    Duration timeout = const Duration(milliseconds: matterDiscoverDefaultTimeoutMs),
+    Duration timeout = const Duration(
+      milliseconds: matterDiscoverDefaultTimeoutMs,
+    ),
   }) => browseMatterDevices(browser, kinds: kinds, timeout: timeout);
 
   @override

@@ -108,8 +108,12 @@ class MatterDirectory {
   MatterDirectory({required this.fabric, List<MatterNodeRecord>? devices})
     : devices = devices ?? <MatterNodeRecord>[];
 
-  factory MatterDirectory.create({int vendorId = 0xfff1, String label = 'matter'}) =>
-      MatterDirectory(fabric: MatterFabric.create(vendorId: vendorId, label: label));
+  factory MatterDirectory.create({
+    int vendorId = 0xfff1,
+    String label = 'matter',
+  }) => MatterDirectory(
+    fabric: MatterFabric.create(vendorId: vendorId, label: label),
+  );
 
   /// 内容损坏时抛 [FormatException]。不能悄悄换一个新的 Fabric。
   factory MatterDirectory.decode(String content) {
