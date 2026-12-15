@@ -1,3 +1,7 @@
+## 0.1.8
+
+- Add Swedish, Czech, Romanian, Greek, and Malay.
+
 ## 0.1.7
 
 - Add Bengali, Urdu, Persian, Thai, and Ukrainian. Urdu and Persian use right-to-left layout.
