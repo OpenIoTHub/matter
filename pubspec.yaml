@@ -6,6 +6,8 @@ environment:
 
 workspace:
   - packages/matter
+  - packages/matter_ui
+  - packages/matter_ui/example
 
 dev_dependencies:
   lints: ^6.0.0

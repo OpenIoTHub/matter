@@ -227,8 +227,9 @@ class _Args {
         return _Args('help', store, const []);
       }
       if (arg == '--store') {
-        if (i + 1 >= args.length)
+        if (i + 1 >= args.length) {
           throw const FormatException('missing --store path');
+        }
         store = args[++i];
         continue;
       }
