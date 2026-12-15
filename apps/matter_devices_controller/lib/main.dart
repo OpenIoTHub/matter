@@ -37,7 +37,12 @@ enum ControllerLanguage {
   cs,
   ro,
   el,
-  ms;
+  ms,
+  fi,
+  hu,
+  da,
+  nb,
+  he;
 
   static ControllerLanguage parse(String? value) => switch (value) {
     'en' => ControllerLanguage.en,
@@ -67,6 +72,11 @@ enum ControllerLanguage {
     'ro' => ControllerLanguage.ro,
     'el' => ControllerLanguage.el,
     'ms' => ControllerLanguage.ms,
+    'fi' => ControllerLanguage.fi,
+    'hu' => ControllerLanguage.hu,
+    'da' => ControllerLanguage.da,
+    'nb' || 'no' => ControllerLanguage.nb,
+    'he' => ControllerLanguage.he,
     _ => ControllerLanguage.system,
   };
 
@@ -99,6 +109,11 @@ enum ControllerLanguage {
     ControllerLanguage.ro => const Locale('ro'),
     ControllerLanguage.el => const Locale('el'),
     ControllerLanguage.ms => const Locale('ms'),
+    ControllerLanguage.fi => const Locale('fi'),
+    ControllerLanguage.hu => const Locale('hu'),
+    ControllerLanguage.da => const Locale('da'),
+    ControllerLanguage.nb => const Locale('nb'),
+    ControllerLanguage.he => const Locale('he'),
   };
 
   /// Name shown in the language menu, in that language.
@@ -131,6 +146,11 @@ enum ControllerLanguage {
     ControllerLanguage.ro => 'Română',
     ControllerLanguage.el => 'Ελληνικά',
     ControllerLanguage.ms => 'Bahasa Melayu',
+    ControllerLanguage.fi => 'Suomi',
+    ControllerLanguage.hu => 'Magyar',
+    ControllerLanguage.da => 'Dansk',
+    ControllerLanguage.nb => 'Norsk',
+    ControllerLanguage.he => 'עברית',
   };
 }
 
@@ -352,6 +372,11 @@ class _MatterDevicesAppState extends State<MatterDevicesApp> {
                     ControllerLanguage.ro,
                     ControllerLanguage.el,
                     ControllerLanguage.ms,
+                    ControllerLanguage.fi,
+                    ControllerLanguage.hu,
+                    ControllerLanguage.da,
+                    ControllerLanguage.nb,
+                    ControllerLanguage.he,
                   ])
                     CheckedPopupMenuItem(
                       value: language,

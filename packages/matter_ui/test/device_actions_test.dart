@@ -94,5 +94,13 @@ void main() {
     setLocale(() => locale = const Locale('el'));
     await tester.pumpAndSettle();
     expect(find.text('Σύζευξη'), findsOneWidget);
+
+    setLocale(() => locale = const Locale('fi'));
+    await tester.pumpAndSettle();
+    expect(find.text('Parita'), findsOneWidget);
+
+    setLocale(() => locale = const Locale('he'));
+    await tester.pumpAndSettle();
+    expect(find.text('צמד'), findsOneWidget);
   });
 }

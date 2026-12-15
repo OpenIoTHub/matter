@@ -1,6 +1,6 @@
 name: matter_ui
 description: Flutter screens for commissioning and controlling Matter devices.
-version: 0.1.8
+version: 0.1.9
 homepage: https://github.com/OpenIoTHub/matter
 repository: https://github.com/OpenIoTHub/matter/tree/master/packages/matter_ui
 issue_tracker: https://github.com/OpenIoTHub/matter/issues

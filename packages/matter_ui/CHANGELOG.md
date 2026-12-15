@@ -1,3 +1,7 @@
+## 0.1.9
+
+- Add Finnish, Hungarian, Danish, Norwegian, and Hebrew. Hebrew uses right-to-left layout. Norwegian Bokmål also covers the `no` language code.
+
 ## 0.1.8
 
 - Add Swedish, Czech, Romanian, Greek, and Malay.
