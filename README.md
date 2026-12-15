@@ -29,6 +29,7 @@ The controller speaks Matter itself. `MatterLink` is the only seam for discovery
 packages/matter/          pub package `matter`
 packages/matter_ui/       pub package `matter_ui`
 packages/matter_ui/example/
+apps/matter_devices_controller/   local discovery and control app
 tool/virtual_device/      matter.js device used by the end-to-end tests
 ```
 
@@ -39,6 +40,7 @@ dart pub get
 cd packages/matter && dart test
 cd packages/matter_ui && flutter test
 cd packages/matter_ui/example && flutter run
+cd apps/matter_devices_controller && flutter run
 ```
 
 End-to-end tests start the virtual device under `tool/virtual_device` (`npm ci` there first).

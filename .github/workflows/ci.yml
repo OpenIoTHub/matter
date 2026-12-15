@@ -45,5 +45,7 @@ jobs:
         run: flutter analyze --fatal-infos packages/matter_ui
       - name: Analyze example
         run: flutter analyze --fatal-infos packages/matter_ui/example
+      - name: Analyze Matter Devices Controller
+        run: flutter analyze --fatal-infos apps/matter_devices_controller
       - name: Test matter_ui
         run: flutter test packages/matter_ui

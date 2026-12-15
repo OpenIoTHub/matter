@@ -8,6 +8,7 @@ workspace:
   - packages/matter
   - packages/matter_ui
   - packages/matter_ui/example
+  - apps/matter_devices_controller
 
 dev_dependencies:
   lints: ^6.0.0

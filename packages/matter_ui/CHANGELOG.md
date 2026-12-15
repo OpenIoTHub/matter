@@ -1,3 +1,7 @@
+## 0.1.1
+
+- Discover Matter devices on the local network and commission a chosen one.
+
 ## 0.1.0
 
 - Flutter screens for commissioning, device lists, and per-device-type controls.

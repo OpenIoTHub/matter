@@ -3,6 +3,13 @@ class MatterUiText {
   const MatterUiText({
     this.devices = 'Devices',
     this.addDevice = 'Add device',
+    this.discover = 'Discover',
+    this.searching = 'Searching the local network',
+    this.nothingFound = 'No Matter devices found',
+    this.readyToAdd = 'Ready to add',
+    this.onNetwork = 'Already on the network',
+    this.otherFabric = 'This device belongs to another fabric',
+    this.refresh = 'Refresh',
     this.pairingCode = 'Pairing code',
     this.pairingHint = 'Manual code or QR payload',
     this.commission = 'Commission',
@@ -64,6 +71,13 @@ class MatterUiText {
   static const MatterUiText zh = MatterUiText(
     devices: '设备',
     addDevice: '添加设备',
+    discover: '发现设备',
+    searching: '正在搜索局域网',
+    nothingFound: '没有发现 Matter 设备',
+    readyToAdd: '可以添加',
+    onNetwork: '已在网络上',
+    otherFabric: '这台设备属于别的 Fabric',
+    refresh: '刷新',
     pairingCode: '配对码',
     pairingHint: '手动配对码或二维码内容',
     commission: '配网',
@@ -123,6 +137,13 @@ class MatterUiText {
 
   final String devices;
   final String addDevice;
+  final String discover;
+  final String searching;
+  final String nothingFound;
+  final String readyToAdd;
+  final String onNetwork;
+  final String otherFabric;
+  final String refresh;
   final String pairingCode;
   final String pairingHint;
   final String commission;

@@ -16,6 +16,7 @@ class MatterHomePage extends StatelessWidget {
     required this.onDirectoryChanged,
     this.text = const MatterUiText(),
     this.actions = const <Widget>[],
+    this.title,
   });
 
   final MatterController controller;
@@ -23,6 +24,7 @@ class MatterHomePage extends StatelessWidget {
   final Future<void> Function(MatterDirectory directory) onDirectoryChanged;
   final MatterUiText text;
   final List<Widget> actions;
+  final String? title;
 
   Future<void> _add(BuildContext context) async {
     final record = await Navigator.of(context).push<MatterNodeRecord>(
@@ -66,7 +68,7 @@ class MatterHomePage extends StatelessWidget {
   Widget build(BuildContext context) {
     final devices = directory.devices;
     return Scaffold(
-      appBar: AppBar(title: Text(text.devices), actions: actions),
+      appBar: AppBar(title: Text(title ?? text.devices), actions: actions),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _add(context),
         icon: const Icon(Icons.add),
