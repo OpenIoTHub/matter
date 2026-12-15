@@ -1,0 +1,46 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+jobs:
+  matter:
+    name: matter
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dart-lang/setup-dart@v1
+        with:
+          sdk: stable
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install the virtual device
+        run: npm ci --prefix tool/virtual_device
+      - name: Resolve packages
+        run: dart pub get
+      - name: Analyze
+        working-directory: packages/matter
+        run: dart analyze --fatal-infos
+      - name: Test
+        working-directory: packages/matter
+        run: dart test --concurrency=1
+
+  matter_ui:
+    name: matter_ui
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - name: Resolve packages
+        run: flutter pub get
+      - name: Analyze matter_ui
+        run: flutter analyze --fatal-infos packages/matter_ui
+      - name: Analyze example
+        run: flutter analyze --fatal-infos packages/matter_ui/example
+      - name: Test matter_ui
+        run: flutter test packages/matter_ui
