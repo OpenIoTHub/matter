@@ -17,6 +17,10 @@ jobs:
       id-token: write
     steps:
       - uses: actions/checkout@v4
+      # setup-dart exchanges the GitHub OIDC token for a pub.dev credential.
+      # flutter-action only installs Flutter, so publish would otherwise wait
+      # for an interactive Google login.
+      - uses: dart-lang/setup-dart@v1
       # Flutter is on the path so the workspace, which also contains matter_ui, can resolve.
       - uses: subosito/flutter-action@v2
         with:
@@ -34,6 +38,7 @@ jobs:
       id-token: write
     steps:
       - uses: actions/checkout@v4
+      - uses: dart-lang/setup-dart@v1
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: '3.47.9'

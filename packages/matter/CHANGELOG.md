@@ -1,3 +1,7 @@
+## 2.0.2
+
+- Keep a renamed device name on the saved node record.
+
 ## 2.0.1
 
 - Keep a renamed device name on the saved node record.
