@@ -9,10 +9,12 @@
 //
 // 配置走环境变量（matter.js 自己会解析命令行参数，不和它抢）：
 //   OIH_MATTER_PORT=5540  OIH_MATTER_PASSCODE=20202021  OIH_MATTER_DISCRIMINATOR=3840
+//   指定端口已被占用时自动改用另一个空闲 UDP 端口（IPv4 和 IPv6 都要能绑上）。
 //   OIH_MATTER_STORAGE=<目录>  OIH_MATTER_NAME=<名字>  OIH_MATTER_SINGLE=onoff  OIH_MATTER_LOG=notice
 //   OIH_MATTER_EXIT_ON_EOF=1  标准输入关闭时退出（测试用：测试进程没了，设备跟着退出）
 // 启动后在标准输出打印一行 `READY {json}`（配对码等），之后每次属性被改动打印 `EVENT {json}`。
 
+import { createSocket } from 'node:dgram';
 import { Endpoint, Environment, ServerNode, VendorId } from '@matter/main';
 import {
     BridgedDeviceBasicInformationServer,
@@ -80,7 +82,57 @@ function arg(name, fallback) {
     return value === undefined || value === '' ? fallback : value;
 }
 
-const port = Number(arg('port', '5540'));
+// matter.js 会在 IPv4 和 IPv6 上绑同一个端口。5540 常被本机别的 Matter 进程占着，
+// 只检查其中一种地址族会在另一种上启动失败。
+function udpPortAvailable(port, family) {
+    const socket = createSocket(family);
+    return new Promise(resolve => {
+        let settled = false;
+        const finish = available => {
+            if (settled) return;
+            settled = true;
+            try {
+                socket.close(() => resolve(available));
+            } catch {
+                resolve(available);
+            }
+        };
+        socket.once('error', error => {
+            if (family === 'udp6' && (error?.code === 'EAFNOSUPPORT' || error?.code === 'EADDRNOTAVAIL')) {
+                finish(true);
+                return;
+            }
+            finish(false);
+        });
+        socket.bind(port, () => finish(true));
+    });
+}
+
+async function choosePort(requested) {
+    const free = async candidate =>
+        candidate > 0 &&
+        candidate < 65536 &&
+        (await udpPortAvailable(candidate, 'udp4')) &&
+        (await udpPortAvailable(candidate, 'udp6'));
+    if (await free(requested)) return requested;
+    if (requested) {
+        console.error(
+            `Matter virtual device: UDP ${requested} is already in use; binding a free port instead`,
+        );
+    }
+    for (let attempt = 0; attempt < 8; attempt++) {
+        const probe = createSocket('udp4');
+        const candidate = await new Promise((resolve, reject) => {
+            probe.once('error', reject);
+            probe.bind(0, () => resolve(probe.address().port));
+        });
+        await new Promise(resolve => probe.close(resolve));
+        if (await free(candidate)) return candidate;
+    }
+    throw new Error('could not find a free UDP port for the virtual Matter device');
+}
+
+const port = await choosePort(Number(arg('port', '5540')));
 const passcode = Number(arg('passcode', '20202021'));
 const discriminator = Number(arg('discriminator', '3840'));
 const name = arg('name', 'OIH Test Bridge');
