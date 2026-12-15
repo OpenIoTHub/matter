@@ -3693,7 +3693,7 @@ class MatterUiText {
       'nl' => nl,
       'pl' => pl,
       'vi' => vi,
-      'id' => id,
+      'id' || 'in' => id,
       'bn' => bn,
       'ur' => ur,
       'fa' => fa,
@@ -3708,7 +3708,7 @@ class MatterUiText {
       'hu' => hu,
       'da' => da,
       'nb' || 'no' => nb,
-      'he' => he,
+      'he' || 'iw' => he,
       'ta' => ta,
       'te' => te,
       'mr' => mr,
@@ -3836,6 +3836,7 @@ class MatterUiLocalizations {
     Locale('pl'),
     Locale('vi'),
     Locale('id'),
+    Locale('in'),
     Locale('bn'),
     Locale('ur'),
     Locale('fa'),
@@ -3850,11 +3851,14 @@ class MatterUiLocalizations {
     Locale('hu'),
     Locale('da'),
     Locale('nb'),
+    Locale('no'),
     Locale('he'),
+    Locale('iw'),
     Locale('ta'),
     Locale('te'),
     Locale('mr'),
     Locale('fil'),
+    Locale('tl'),
     Locale('sw'),
     Locale('gu'),
     Locale('kn'),
@@ -3868,6 +3872,38 @@ class MatterUiLocalizations {
     Locale('km'),
   ];
 
+  /// Device language codes that use an existing translation.
+  static String canonicalLanguageCode(String languageCode) {
+    return switch (languageCode.toLowerCase()) {
+      'no' => 'nb',
+      'tl' => 'fil',
+      'in' => 'id',
+      'iw' => 'he',
+      final code => code,
+    };
+  }
+
+  /// Whether [languageCode] has a translation. English is included.
+  static bool supports(String languageCode) {
+    final code = canonicalLanguageCode(languageCode);
+    return supportedLocales.any((locale) => locale.languageCode == code);
+  }
+
+  /// Match a device language, or English when none of the preferences match.
+  static Locale resolve(List<Locale>? preferred, Iterable<Locale> supported) {
+    final normalized = <Locale>[
+      for (final locale in preferred ?? const <Locale>[])
+        Locale.fromSubtags(
+          languageCode: canonicalLanguageCode(locale.languageCode),
+          scriptCode: locale.scriptCode,
+          countryCode: locale.countryCode,
+        ),
+    ];
+    final resolved = basicLocaleListResolution(normalized, supported);
+    if (!supports(resolved.languageCode)) return const Locale('en');
+    return Locale(canonicalLanguageCode(resolved.languageCode));
+  }
+
   static const List<LocalizationsDelegate<dynamic>> delegates = [
     MatterUiLocalizationsDelegate(),
     GlobalMaterialLocalizations.delegate,
@@ -3876,13 +3912,14 @@ class MatterUiLocalizations {
   ];
 }
 
-/// Loads Chinese, Spanish, French, German, Japanese, Korean, or English.
+/// Loads the translation for a supported locale, or English.
 class MatterUiLocalizationsDelegate
     extends LocalizationsDelegate<MatterUiLocalizations> {
   const MatterUiLocalizationsDelegate();
 
   @override
-  bool isSupported(Locale locale) => true;
+  bool isSupported(Locale locale) =>
+      MatterUiLocalizations.supports(locale.languageCode);
 
   @override
   Future<MatterUiLocalizations> load(Locale locale) async {

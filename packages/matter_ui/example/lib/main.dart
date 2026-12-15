@@ -101,6 +101,7 @@ class _MatterExampleAppState extends State<MatterExampleApp> {
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'Matter',
+      localeListResolutionCallback: MatterUiLocalizations.resolve,
       localizationsDelegates: MatterUiLocalizations.delegates,
       supportedLocales: MatterUiLocalizations.supportedLocales,
       home: Builder(

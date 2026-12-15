@@ -1,6 +1,7 @@
 ## 0.1.14
 
 - Show devices, discovery results, and controls on cards, with an empty state and a connection chip.
+- Follow the device language. Norwegian `no`, Tagalog `tl`, and the legacy `in` and `iw` codes use their existing translations. Any other unmatched language uses English.
 
 ## 0.1.13
 

@@ -199,6 +199,7 @@ class _MatterDevicesAppState extends State<MatterDevicesApp> {
     return MaterialApp(
       title: 'Matter Devices Controller',
       locale: _language.locale,
+      localeListResolutionCallback: MatterUiLocalizations.resolve,
       localizationsDelegates: MatterUiLocalizations.delegates,
       supportedLocales: MatterUiLocalizations.supportedLocales,
       theme: controllerTheme(Brightness.light, _accent.color),
