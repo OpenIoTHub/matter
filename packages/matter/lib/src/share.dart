@@ -84,12 +84,19 @@ class MatterDeviceShare {
 
   /// 把这份分享应用到 [current]。
   ///
+  /// [nodeIds] 只采用这些节点；不传则采用文件里的全部设备。
   /// 同一个 Fabric 时合并设备，并保留 [current] 的控制器身份。
-  /// 不同 Fabric 时，用共享根加入为一个新控制器，设备列表换成文件里的。
-  MatterSharePlan apply(MatterDirectory current) {
+  /// 不同 Fabric 时，用共享根加入为一个新控制器，设备列表换成选中的那些。
+  MatterSharePlan apply(MatterDirectory current, {Set<int>? nodeIds}) {
+    final chosen = nodeIds == null
+        ? devices
+        : [
+            for (final device in devices)
+              if (nodeIds.contains(device.nodeId)) device,
+          ];
     final joined = MatterFabric.joinShared(fabric);
     if (current.fabric.sharesRootWith(joined)) {
-      final merged = _merge(current.devices, devices);
+      final merged = _merge(current.devices, chosen);
       return MatterSharePlan(
         directory: MatterDirectory(
           fabric: current.fabric,
@@ -102,9 +109,9 @@ class MatterDeviceShare {
       );
     }
     return MatterSharePlan(
-      directory: MatterDirectory(fabric: joined, devices: List.of(devices)),
+      directory: MatterDirectory(fabric: joined, devices: List.of(chosen)),
       replacesFabric: true,
-      added: devices.length,
+      added: chosen.length,
       updated: 0,
       preferences: preferences,
     );

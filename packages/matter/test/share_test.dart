@@ -36,6 +36,12 @@ void main() {
     );
     expect(again.updated, 1);
     expect(again.added, 0);
+
+    source.devices.add(const MatterNodeRecord(nodeId: 8, name: 'Lock'));
+    final partial = MatterDeviceShare.decode(
+      MatterDeviceShare.encode(source),
+    ).apply(fresh, nodeIds: const {8});
+    expect(partial.directory.devices.single.name, 'Lock');
   });
 
   test('a full local directory can be imported as a share', () {

@@ -75,6 +75,8 @@ class ControllerChrome {
     this.replaceFabric =
         'This file is another fabric. Replace the devices on this device?',
     this.mergeDevices = 'Add the devices from this file?',
+    this.selectDevices = 'Choose devices',
+    this.selectAll = 'Select all',
   });
 
   final String settings;
@@ -88,6 +90,8 @@ class ControllerChrome {
   final String shareWarning;
   final String replaceFabric;
   final String mergeDevices;
+  final String selectDevices;
+  final String selectAll;
 
   static const english = ControllerChrome(
     settings: 'Settings',
@@ -117,6 +121,8 @@ const _chrome = <String, ControllerChrome>{
     shareWarning: '文件里有 Fabric 根密钥。拿到文件的人可以控制这些设备。',
     replaceFabric: '这是另一个 Fabric。要换成这份设备列表吗？',
     mergeDevices: '把文件里的设备加到这台控制器？',
+    selectDevices: '选择设备',
+    selectAll: '全选',
   ),
   'es': ControllerChrome(
     settings: 'Ajustes',

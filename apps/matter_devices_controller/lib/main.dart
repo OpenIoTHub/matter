@@ -7,7 +7,6 @@ import 'package:flutter/material.dart';
 import 'package:matter/matter.dart';
 import 'package:matter_ui/matter_ui.dart';
 import 'package:path_provider/path_provider.dart';
-import 'package:share_plus/share_plus.dart';
 
 import 'language.dart';
 import 'scan_page.dart';
@@ -181,41 +180,38 @@ class _MatterDevicesAppState extends State<MatterDevicesApp> {
 
   Future<void> _export(BuildContext context) async {
     final chrome = ControllerChrome.of(context);
-    final accepted = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        content: Text(chrome.shareWarning),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(MatterUiText.of(context).cancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(chrome.exportDevices),
-          ),
-        ],
-      ),
+    final text = MatterUiText.of(context);
+    if (_directory.devices.isEmpty) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(text.noDevices)));
+      return;
+    }
+    final chosen = await _chooseDevices(
+      context,
+      devices: _directory.devices,
+      title: chrome.exportDevices,
+      message: chrome.shareWarning,
+      action: chrome.exportDevices,
     );
-    if (accepted != true) return;
-    final directory = await getTemporaryDirectory();
-    await directory.create(recursive: true);
-    final file = File('${directory.path}/matter-devices.json');
-    await file.writeAsString(
-      MatterDeviceShare.encode(
-        _directory,
-        preferences: {
-          'language': _language.name,
-          'themeMode': _themeMode.name,
-          'accent': _accent.name,
-        },
+    if (chosen == null) return;
+    await FilePicker.saveFile(
+      fileName: 'matter-devices.json',
+      bytes: utf8.encode(
+        MatterDeviceShare.encode(
+          MatterDirectory(fabric: _directory.fabric, devices: chosen),
+          preferences: {
+            'language': _language.name,
+            'themeMode': _themeMode.name,
+            'accent': _accent.name,
+          },
+        ),
       ),
-    );
-    await SharePlus.instance.share(
-      ShareParams(
-        files: [XFile(file.path, mimeType: 'application/json')],
-        subject: chrome.exportDevices,
-      ),
+      mimeType: 'application/json',
+      dialogTitle: chrome.exportDevices,
+      darwinOptions: const DarwinOptions(saveExtensions: ['json']),
+      windowsOptions: const WindowsOptions(saveExtensions: ['json']),
+      linuxOptions: const LinuxOptions(saveExtensions: ['json']),
     );
   }
 
@@ -225,11 +221,9 @@ class _MatterDevicesAppState extends State<MatterDevicesApp> {
       allowedExtensions: const ['json'],
     );
     if (picked == null || !context.mounted) return;
-    final MatterSharePlan plan;
+    final MatterDeviceShare share;
     try {
-      plan = MatterDeviceShare.decode(
-        utf8.decode(await picked.readAsBytes()),
-      ).apply(_directory);
+      share = MatterDeviceShare.decode(utf8.decode(await picked.readAsBytes()));
     } on FormatException catch (error) {
       if (!context.mounted) return;
       ScaffoldMessenger.of(
@@ -239,25 +233,26 @@ class _MatterDevicesAppState extends State<MatterDevicesApp> {
     }
     if (!context.mounted) return;
     final chrome = ControllerChrome.of(context);
-    final accepted = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        content: Text(
-          '${plan.replacesFabric ? chrome.replaceFabric : chrome.mergeDevices}\n\n${chrome.shareWarning}',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(MatterUiText.of(context).cancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(chrome.importDevices),
-          ),
-        ],
-      ),
+    if (share.devices.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(MatterUiText.of(context).noDevices)),
+      );
+      return;
+    }
+    final preview = share.apply(_directory);
+    final chosen = await _chooseDevices(
+      context,
+      devices: share.devices,
+      title: chrome.importDevices,
+      message:
+          '${preview.replacesFabric ? chrome.replaceFabric : chrome.mergeDevices}\n\n${chrome.shareWarning}',
+      action: chrome.importDevices,
     );
-    if (accepted != true || !context.mounted) return;
+    if (chosen == null || !context.mounted) return;
+    final plan = share.apply(
+      _directory,
+      nodeIds: {for (final device in chosen) device.nodeId},
+    );
     final previous = _controller;
     if (plan.replacesFabric) {
       _controller = MatterController(
@@ -286,6 +281,103 @@ class _MatterDevicesAppState extends State<MatterDevicesApp> {
     ScaffoldMessenger.of(
       context,
     ).showSnackBar(SnackBar(content: Text(chrome.importDevices)));
+  }
+
+  Future<List<MatterNodeRecord>?> _chooseDevices(
+    BuildContext context, {
+    required List<MatterNodeRecord> devices,
+    required String title,
+    required String message,
+    required String action,
+  }) {
+    final selected = {for (final device in devices) device.nodeId};
+    return showDialog<List<MatterNodeRecord>>(
+      context: context,
+      builder: (context) {
+        final chrome = ControllerChrome.of(context);
+        return StatefulBuilder(
+          builder: (context, setState) {
+            final all = selected.length == devices.length;
+            return AlertDialog(
+              title: Text(title),
+              content: SizedBox(
+                width: 420,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(message),
+                    const SizedBox(height: 8),
+                    CheckboxListTile(
+                      value: all,
+                      title: Text(chrome.selectAll),
+                      controlAffinity: ListTileControlAffinity.leading,
+                      onChanged: (value) {
+                        setState(() {
+                          selected
+                            ..clear()
+                            ..addAll([
+                              if (value ?? false)
+                                for (final device in devices) device.nodeId,
+                            ]);
+                        });
+                      },
+                    ),
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(maxHeight: 320),
+                      child: ListView(
+                        shrinkWrap: true,
+                        children: [
+                          for (final device in devices)
+                            CheckboxListTile(
+                              value: selected.contains(device.nodeId),
+                              title: Text(
+                                device.name.isEmpty ? device.key : device.name,
+                              ),
+                              subtitle: Text(
+                                [
+                                  if (device.productName.isNotEmpty)
+                                    device.productName,
+                                  device.key,
+                                ].join(' · '),
+                              ),
+                              controlAffinity: ListTileControlAffinity.leading,
+                              onChanged: (value) {
+                                setState(() {
+                                  if (value ?? false) {
+                                    selected.add(device.nodeId);
+                                  } else {
+                                    selected.remove(device.nodeId);
+                                  }
+                                });
+                              },
+                            ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(context),
+                  child: Text(MatterUiText.of(context).cancel),
+                ),
+                FilledButton(
+                  onPressed: selected.isEmpty
+                      ? null
+                      : () => Navigator.pop(context, [
+                          for (final device in devices)
+                            if (selected.contains(device.nodeId)) device,
+                        ]),
+                  child: Text(action),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
   }
 
   @override
