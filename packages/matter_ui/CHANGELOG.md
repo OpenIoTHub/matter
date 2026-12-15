@@ -1,3 +1,7 @@
+## 0.1.12
+
+- Add Odia, Burmese, Amharic, Sinhala, and Khmer.
+
 ## 0.1.11
 
 - Add Gujarati, Kannada, Malayalam, Punjabi, and Nepali. Punjabi uses Gurmukhi.

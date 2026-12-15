@@ -52,7 +52,12 @@ enum ControllerLanguage {
   kn,
   ml,
   pa,
-  ne;
+  ne,
+  or,
+  my,
+  am,
+  si,
+  km;
 
   static ControllerLanguage parse(String? value) => switch (value) {
     'en' => ControllerLanguage.en,
@@ -97,6 +102,11 @@ enum ControllerLanguage {
     'ml' => ControllerLanguage.ml,
     'pa' => ControllerLanguage.pa,
     'ne' => ControllerLanguage.ne,
+    'or' => ControllerLanguage.or,
+    'my' => ControllerLanguage.my,
+    'am' => ControllerLanguage.am,
+    'si' => ControllerLanguage.si,
+    'km' => ControllerLanguage.km,
     _ => ControllerLanguage.system,
   };
 
@@ -144,6 +154,11 @@ enum ControllerLanguage {
     ControllerLanguage.ml => const Locale('ml'),
     ControllerLanguage.pa => const Locale('pa'),
     ControllerLanguage.ne => const Locale('ne'),
+    ControllerLanguage.or => const Locale('or'),
+    ControllerLanguage.my => const Locale('my'),
+    ControllerLanguage.am => const Locale('am'),
+    ControllerLanguage.si => const Locale('si'),
+    ControllerLanguage.km => const Locale('km'),
   };
 
   /// Name shown in the language menu, in that language.
@@ -191,6 +206,11 @@ enum ControllerLanguage {
     ControllerLanguage.ml => 'മലയാളം',
     ControllerLanguage.pa => 'ਪੰਜਾਬੀ',
     ControllerLanguage.ne => 'नेपाली',
+    ControllerLanguage.or => 'ଓଡ଼ିଆ',
+    ControllerLanguage.my => 'မြန်မာ',
+    ControllerLanguage.am => 'አማርኛ',
+    ControllerLanguage.si => 'සිංහල',
+    ControllerLanguage.km => 'ខ្មែរ',
   };
 }
 
@@ -427,6 +447,11 @@ class _MatterDevicesAppState extends State<MatterDevicesApp> {
                     ControllerLanguage.ml,
                     ControllerLanguage.pa,
                     ControllerLanguage.ne,
+                    ControllerLanguage.or,
+                    ControllerLanguage.my,
+                    ControllerLanguage.am,
+                    ControllerLanguage.si,
+                    ControllerLanguage.km,
                   ])
                     CheckedPopupMenuItem(
                       value: language,

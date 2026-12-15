@@ -118,5 +118,13 @@ void main() {
     setLocale(() => locale = const Locale('ml'));
     await tester.pumpAndSettle();
     expect(find.text('ജോടിയാക്കുക'), findsOneWidget);
+
+    setLocale(() => locale = const Locale('or'));
+    await tester.pumpAndSettle();
+    expect(find.text('ଯୋଡ଼ି କରନ୍ତୁ'), findsOneWidget);
+
+    setLocale(() => locale = const Locale('km'));
+    await tester.pumpAndSettle();
+    expect(find.text('ផ្គូផ្គង'), findsOneWidget);
   });
 }
