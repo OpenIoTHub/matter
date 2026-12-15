@@ -90,6 +90,10 @@ class _MatterDevicesAppState extends State<MatterDevicesApp> {
           controller: widget.controller,
           record: record,
           text: widget.text,
+          onRename: (name) async {
+            _remember(record.copyWith(name: name));
+            await _save();
+          },
           onRemove: () async {
             widget.directory.devices.removeWhere(
               (item) => item.nodeId == record.nodeId,

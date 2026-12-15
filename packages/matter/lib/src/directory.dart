@@ -69,6 +69,17 @@ class MatterNodeRecord {
 
   String get key => hex64(nodeId);
 
+  MatterNodeRecord copyWith({String? name}) => MatterNodeRecord(
+    nodeId: nodeId,
+    name: name ?? this.name,
+    addresses: addresses,
+    vendorName: vendorName,
+    productName: productName,
+    vendorId: vendorId,
+    productId: productId,
+    serialNumber: serialNumber,
+  );
+
   List<DatagramAddress> get datagramAddresses => [
     for (final text in addresses) ?_parseAddress(text),
   ];

@@ -1,3 +1,7 @@
+## 0.1.2
+
+- Rename a saved device, and delete it from the list even when it is offline.
+
 ## 0.1.1
 
 - Discover Matter devices on the local network and commission a chosen one.

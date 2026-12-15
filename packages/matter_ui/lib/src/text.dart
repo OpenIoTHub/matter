@@ -20,6 +20,14 @@ class MatterUiText {
     this.connecting = 'Connecting',
     this.reconnect = 'Reconnect',
     this.remove = 'Remove',
+    this.rename = 'Rename',
+    this.renameHint = 'Device name',
+    this.deleteDevice = 'Delete device',
+    this.deleteConfirm =
+        'Remove this device from the controller and try to unpair it?',
+    this.deleteOffline =
+        'The device is unreachable. Remove it from this app only?',
+    this.cancel = 'Cancel',
     this.on = 'On',
     this.off = 'Off',
     this.brightness = 'Brightness',
@@ -88,6 +96,12 @@ class MatterUiText {
     connecting: '连接中',
     reconnect: '重新连接',
     remove: '移除',
+    rename: '改名',
+    renameHint: '设备名称',
+    deleteDevice: '删除设备',
+    deleteConfirm: '从控制器删除这台设备，并尝试解除配对？',
+    deleteOffline: '设备连不上。只从本应用里删除？',
+    cancel: '取消',
     on: '开',
     off: '关',
     brightness: '亮度',
@@ -154,6 +168,12 @@ class MatterUiText {
   final String connecting;
   final String reconnect;
   final String remove;
+  final String rename;
+  final String renameHint;
+  final String deleteDevice;
+  final String deleteConfirm;
+  final String deleteOffline;
+  final String cancel;
   final String on;
   final String off;
   final String brightness;

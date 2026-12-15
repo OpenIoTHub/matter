@@ -4,6 +4,7 @@
 /// list the ones already saved, and draw a panel for each endpoint.
 library;
 
+export 'src/device_actions.dart';
 export 'src/discover.dart';
 export 'src/pages.dart';
 export 'src/panels.dart' show matterEndpointPanel;
