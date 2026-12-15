@@ -41,4 +41,5 @@ export 'src/message.dart' show MatterMessageException, StatusReport;
 export 'src/pairing_code.dart';
 export 'src/pase.dart' show MatterPairingCodeException;
 export 'src/session.dart' show MatterSessionClosedException, SessionParameters;
+export 'src/share.dart';
 export 'src/tlv.dart';

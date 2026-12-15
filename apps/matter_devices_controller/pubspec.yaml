@@ -10,12 +10,14 @@ environment:
 resolution: workspace
 
 dependencies:
+  file_picker: ^13.6.3
   flutter:
     sdk: flutter
   matter: ^2.0.0
   matter_ui: ^0.1.15
   mobile_scanner: ^7.1.0
   path_provider: ^2.1.0
+  share_plus: ^13.3.1
 
 dev_dependencies:
   flutter_test:

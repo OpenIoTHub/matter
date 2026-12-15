@@ -1,3 +1,7 @@
+## 2.0.4
+
+- Share a fabric and its devices with another controller. The file carries the shared root key, and the importer joins as its own controller.
+
 ## 2.0.3
 
 - Publish the `matter` command. Install it with `dart pub global activate matter`.

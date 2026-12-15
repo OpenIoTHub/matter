@@ -1,6 +1,6 @@
 name: matter
 description: Pure Dart Matter controller for commissioning and controlling Matter devices.
-version: 2.0.3
+version: 2.0.4
 homepage: https://github.com/OpenIoTHub/matter
 repository: https://github.com/OpenIoTHub/matter/tree/master/packages/matter
 issue_tracker: https://github.com/OpenIoTHub/matter/issues

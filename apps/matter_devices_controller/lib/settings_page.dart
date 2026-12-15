@@ -67,6 +67,14 @@ class ControllerChrome {
     required this.light,
     required this.dark,
     required this.themeColor,
+    this.devices = 'Devices',
+    this.exportDevices = 'Export devices',
+    this.importDevices = 'Import devices',
+    this.shareWarning =
+        'The file contains the fabric key. Anyone with it can control these devices.',
+    this.replaceFabric =
+        'This file is another fabric. Replace the devices on this device?',
+    this.mergeDevices = 'Add the devices from this file?',
   });
 
   final String settings;
@@ -74,6 +82,12 @@ class ControllerChrome {
   final String light;
   final String dark;
   final String themeColor;
+  final String devices;
+  final String exportDevices;
+  final String importDevices;
+  final String shareWarning;
+  final String replaceFabric;
+  final String mergeDevices;
 
   static const english = ControllerChrome(
     settings: 'Settings',
@@ -97,6 +111,12 @@ const _chrome = <String, ControllerChrome>{
     light: '浅色',
     dark: '深色',
     themeColor: '主题色',
+    devices: '设备',
+    exportDevices: '导出设备',
+    importDevices: '导入设备',
+    shareWarning: '文件里有 Fabric 根密钥。拿到文件的人可以控制这些设备。',
+    replaceFabric: '这是另一个 Fabric。要换成这份设备列表吗？',
+    mergeDevices: '把文件里的设备加到这台控制器？',
   ),
   'es': ControllerChrome(
     settings: 'Ajustes',
@@ -432,6 +452,8 @@ class ControllerSettings extends InheritedWidget {
     required this.onLanguage,
     required this.onThemeMode,
     required this.onAccent,
+    required this.onExport,
+    required this.onImport,
     required super.child,
   });
 
@@ -441,6 +463,8 @@ class ControllerSettings extends InheritedWidget {
   final ValueChanged<ControllerLanguage> onLanguage;
   final ValueChanged<ControllerThemeMode> onThemeMode;
   final ValueChanged<ControllerAccent> onAccent;
+  final Future<void> Function(BuildContext context) onExport;
+  final Future<void> Function(BuildContext context) onImport;
 
   static ControllerSettings of(BuildContext context) {
     final settings = context
@@ -553,6 +577,27 @@ class ControllerSettingsPage extends StatelessWidget {
                   onTap: () => settings.onAccent(accent),
                 ),
             ],
+          ),
+          const SizedBox(height: 28),
+          Text(chrome.devices, style: Theme.of(context).textTheme.titleSmall),
+          const SizedBox(height: 8),
+          Card(
+            child: Column(
+              children: [
+                ListTile(
+                  leading: const Icon(Icons.ios_share),
+                  title: Text(chrome.exportDevices),
+                  subtitle: Text(chrome.shareWarning),
+                  onTap: () => settings.onExport(context),
+                ),
+                ListTile(
+                  leading: const Icon(Icons.file_open_outlined),
+                  title: Text(chrome.importDevices),
+                  subtitle: Text(chrome.shareWarning),
+                  onTap: () => settings.onImport(context),
+                ),
+              ],
+            ),
           ),
           const SizedBox(height: 28),
           Text(text.language, style: Theme.of(context).textTheme.titleSmall),

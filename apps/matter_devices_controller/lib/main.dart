@@ -1,10 +1,13 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:matter/matter.dart';
 import 'package:matter_ui/matter_ui.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:share_plus/share_plus.dart';
 
 import 'language.dart';
 import 'scan_page.dart';
@@ -72,6 +75,8 @@ class _MatterDevicesAppState extends State<MatterDevicesApp> {
   late ControllerLanguage _language = widget.language;
   late ControllerThemeMode _themeMode = widget.appearance.mode;
   late ControllerAccent _accent = widget.appearance.accent;
+  late MatterDirectory _directory = widget.directory;
+  late MatterController _controller = widget.controller;
 
   Future<void> _setLanguage(ControllerLanguage language) async {
     setState(() => _language = language);
@@ -96,35 +101,33 @@ class _MatterDevicesAppState extends State<MatterDevicesApp> {
 
   @override
   void dispose() {
-    unawaited(widget.controller.close());
+    unawaited(_controller.close());
     unawaited(widget.link.close());
     super.dispose();
   }
 
   Future<void> _save() async {
-    await widget.storage.write(widget.directory.encode());
+    await widget.storage.write(_directory.encode());
     if (mounted) setState(() {});
   }
 
   void _remember(MatterNodeRecord record) {
-    widget.directory.devices.removeWhere(
-      (item) => item.nodeId == record.nodeId,
-    );
-    widget.directory.devices.add(record);
+    _directory.devices.removeWhere((item) => item.nodeId == record.nodeId);
+    _directory.devices.add(record);
   }
 
   void _open(BuildContext context, MatterNodeRecord record) {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (context) => MatterNodePage(
-          controller: widget.controller,
+          controller: _controller,
           record: record,
           onRename: (name) async {
             _remember(record.copyWith(name: name));
             await _save();
           },
           onRemove: () async {
-            widget.directory.devices.removeWhere(
+            _directory.devices.removeWhere(
               (item) => item.nodeId == record.nodeId,
             );
             await _save();
@@ -138,10 +141,10 @@ class _MatterDevicesAppState extends State<MatterDevicesApp> {
     final selection = await Navigator.of(context).push<MatterDiscoverSelection>(
       MaterialPageRoute(
         builder: (context) => MatterDiscoverPage(
-          directory: widget.directory,
-          controller: widget.controller,
+          directory: _directory,
+          controller: _controller,
           discover: () =>
-              widget.controller.discover(timeout: const Duration(seconds: 4)),
+              _controller.discover(timeout: const Duration(seconds: 4)),
         ),
       ),
     );
@@ -158,7 +161,7 @@ class _MatterDevicesAppState extends State<MatterDevicesApp> {
     final record = await Navigator.of(context).push<MatterNodeRecord>(
       MaterialPageRoute(
         builder: (context) => MatterCommissionPage(
-          controller: widget.controller,
+          controller: _controller,
           initialCode: initialCode,
         ),
       ),
@@ -174,6 +177,114 @@ class _MatterDevicesAppState extends State<MatterDevicesApp> {
     ).push<String>(MaterialPageRoute(builder: (_) => const MatterScanPage()));
     if (code == null || !context.mounted) return;
     await _manual(context, initialCode: code);
+  }
+
+  Future<void> _export(BuildContext context) async {
+    final chrome = ControllerChrome.of(context);
+    final accepted = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        content: Text(chrome.shareWarning),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(MatterUiText.of(context).cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(chrome.exportDevices),
+          ),
+        ],
+      ),
+    );
+    if (accepted != true) return;
+    final directory = await getTemporaryDirectory();
+    final file = File('${directory.path}/matter-devices.json');
+    await file.writeAsString(
+      MatterDeviceShare.encode(
+        _directory,
+        preferences: {
+          'language': _language.name,
+          'themeMode': _themeMode.name,
+          'accent': _accent.name,
+        },
+      ),
+    );
+    await SharePlus.instance.share(
+      ShareParams(
+        files: [XFile(file.path, mimeType: 'application/json')],
+        subject: chrome.exportDevices,
+      ),
+    );
+  }
+
+  Future<void> _import(BuildContext context) async {
+    final picked = await FilePicker.pickFile(
+      type: FileType.custom,
+      allowedExtensions: const ['json'],
+    );
+    if (picked == null || !context.mounted) return;
+    final MatterSharePlan plan;
+    try {
+      plan = MatterDeviceShare.decode(
+        utf8.decode(await picked.readAsBytes()),
+      ).apply(_directory);
+    } on FormatException catch (error) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('$error')));
+      return;
+    }
+    if (!context.mounted) return;
+    final chrome = ControllerChrome.of(context);
+    final accepted = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        content: Text(
+          '${plan.replacesFabric ? chrome.replaceFabric : chrome.mergeDevices}\n\n${chrome.shareWarning}',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(MatterUiText.of(context).cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(chrome.importDevices),
+          ),
+        ],
+      ),
+    );
+    if (accepted != true || !context.mounted) return;
+    final previous = _controller;
+    if (plan.replacesFabric) {
+      _controller = MatterController(
+        fabric: plan.directory.fabric,
+        link: widget.link,
+      );
+    }
+    _directory = plan.directory;
+    await _save();
+    final language = plan.preferences['language'];
+    if (language != null) {
+      await _setLanguage(ControllerLanguage.parse(language));
+    }
+    final mode = plan.preferences['themeMode'];
+    if (mode != null) {
+      await _setThemeMode(ControllerThemeMode.parse(mode));
+    }
+    final accent = plan.preferences['accent'];
+    if (accent != null) {
+      await _setAccent(ControllerAccent.parse(accent));
+    }
+    if (plan.replacesFabric) {
+      await previous.close();
+    }
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(chrome.importDevices)));
   }
 
   @override
@@ -194,14 +305,16 @@ class _MatterDevicesAppState extends State<MatterDevicesApp> {
         onLanguage: _setLanguage,
         onThemeMode: _setThemeMode,
         onAccent: _setAccent,
+        onExport: _export,
+        onImport: _import,
         child: child ?? const SizedBox.shrink(),
       ),
       home: Builder(
         builder: (context) {
           final text = MatterUiText.of(context);
           return MatterHomePage(
-            controller: widget.controller,
-            directory: widget.directory,
+            controller: _controller,
+            directory: _directory,
             onDirectoryChanged: (_) => _save(),
             title: 'Matter Devices Controller',
             actions: [
