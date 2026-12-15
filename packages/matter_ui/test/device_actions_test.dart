@@ -102,5 +102,13 @@ void main() {
     setLocale(() => locale = const Locale('he'));
     await tester.pumpAndSettle();
     expect(find.text('צמד'), findsOneWidget);
+
+    setLocale(() => locale = const Locale('ta'));
+    await tester.pumpAndSettle();
+    expect(find.text('இணைக்கவும்'), findsOneWidget);
+
+    setLocale(() => locale = const Locale('sw'));
+    await tester.pumpAndSettle();
+    expect(find.text('Oanisha'), findsOneWidget);
   });
 }

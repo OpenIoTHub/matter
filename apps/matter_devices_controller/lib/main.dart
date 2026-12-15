@@ -42,7 +42,12 @@ enum ControllerLanguage {
   hu,
   da,
   nb,
-  he;
+  he,
+  ta,
+  te,
+  mr,
+  fil,
+  sw;
 
   static ControllerLanguage parse(String? value) => switch (value) {
     'en' => ControllerLanguage.en,
@@ -77,6 +82,11 @@ enum ControllerLanguage {
     'da' => ControllerLanguage.da,
     'nb' || 'no' => ControllerLanguage.nb,
     'he' => ControllerLanguage.he,
+    'ta' => ControllerLanguage.ta,
+    'te' => ControllerLanguage.te,
+    'mr' => ControllerLanguage.mr,
+    'fil' || 'tl' => ControllerLanguage.fil,
+    'sw' => ControllerLanguage.sw,
     _ => ControllerLanguage.system,
   };
 
@@ -114,6 +124,11 @@ enum ControllerLanguage {
     ControllerLanguage.da => const Locale('da'),
     ControllerLanguage.nb => const Locale('nb'),
     ControllerLanguage.he => const Locale('he'),
+    ControllerLanguage.ta => const Locale('ta'),
+    ControllerLanguage.te => const Locale('te'),
+    ControllerLanguage.mr => const Locale('mr'),
+    ControllerLanguage.fil => const Locale('fil'),
+    ControllerLanguage.sw => const Locale('sw'),
   };
 
   /// Name shown in the language menu, in that language.
@@ -151,6 +166,11 @@ enum ControllerLanguage {
     ControllerLanguage.da => 'Dansk',
     ControllerLanguage.nb => 'Norsk',
     ControllerLanguage.he => 'עברית',
+    ControllerLanguage.ta => 'தமிழ்',
+    ControllerLanguage.te => 'తెలుగు',
+    ControllerLanguage.mr => 'मराठी',
+    ControllerLanguage.fil => 'Filipino',
+    ControllerLanguage.sw => 'Kiswahili',
   };
 }
 
@@ -377,6 +397,11 @@ class _MatterDevicesAppState extends State<MatterDevicesApp> {
                     ControllerLanguage.da,
                     ControllerLanguage.nb,
                     ControllerLanguage.he,
+                    ControllerLanguage.ta,
+                    ControllerLanguage.te,
+                    ControllerLanguage.mr,
+                    ControllerLanguage.fil,
+                    ControllerLanguage.sw,
                   ])
                     CheckedPopupMenuItem(
                       value: language,
