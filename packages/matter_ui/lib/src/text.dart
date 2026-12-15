@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:matter/matter.dart';
 
 /// Strings for [matter_ui]. Defaults are English. [MatterUiText.zh] is Chinese.
 ///
@@ -81,6 +82,20 @@ class MatterUiText {
     this.enable = 'Enable',
     this.disable = 'Disable',
     this.state = 'State',
+    this.userIntent = 'Press the pairing button on the device, then continue.',
+    this.customFlow =
+        'This device asks for a vendor-specific step. Standard commissioning will still be attempted.',
+    this.networkHint =
+        'The code does not advertise the local network. Commissioning is attempted on the network anyway.',
+    this.chooseDevice = 'More than one device matches this code.',
+    this.invalidPairing =
+        'Enter an 11-digit or 21-digit code, or a QR payload that starts with MT:.',
+    this.stagePairing = 'Secure pairing',
+    this.stageInfo = 'Device information',
+    this.stageAttestation = 'Device attestation',
+    this.stageCredentials = 'Operational credentials',
+    this.stageLocate = 'Find on the network',
+    this.stageComplete = 'Complete commissioning',
   });
 
   /// Chinese labels for the same controls.
@@ -158,6 +173,17 @@ class MatterUiText {
     enable: '启用',
     disable: '停用',
     state: '状态',
+    userIntent: '先按设备上的配网键，再继续。',
+    customFlow: '这台设备要求厂商自己的步骤。仍会尝试标准配网。',
+    networkHint: '这个配对码没有声明局域网发现。仍会在当前网络上尝试配网。',
+    chooseDevice: '有多台设备对得上这个配对码。',
+    invalidPairing: '请输入 11 位或 21 位配对码，或以 MT: 开头的二维码内容。',
+    stagePairing: '建立安全通道',
+    stageInfo: '读取设备信息',
+    stageAttestation: '核对设备证明',
+    stageCredentials: '安装运营证书',
+    stageLocate: '在网络上查找设备',
+    stageComplete: '完成配网',
   );
 
   /// Spanish labels.
@@ -3801,6 +3827,27 @@ class MatterUiText {
   final String enable;
   final String disable;
   final String state;
+  final String userIntent;
+  final String customFlow;
+  final String networkHint;
+  final String chooseDevice;
+  final String invalidPairing;
+  final String stagePairing;
+  final String stageInfo;
+  final String stageAttestation;
+  final String stageCredentials;
+  final String stageLocate;
+  final String stageComplete;
+
+  /// Label for one step of standard commissioning.
+  String stageLabel(CommissioningStage stage) => switch (stage) {
+    CommissioningStage.pairing => stagePairing,
+    CommissioningStage.readingInfo => stageInfo,
+    CommissioningStage.attestation => stageAttestation,
+    CommissioningStage.credentials => stageCredentials,
+    CommissioningStage.locating => stageLocate,
+    CommissioningStage.finishing => stageComplete,
+  };
 
   /// The strings for the current locale. English when no delegate is installed.
   static MatterUiText of(BuildContext context) {

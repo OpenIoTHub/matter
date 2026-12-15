@@ -113,19 +113,6 @@ class _MatterDevicesAppState extends State<MatterDevicesApp> {
     widget.directory.devices.add(record);
   }
 
-  Future<MatterNodeRecord> _commission(
-    MatterPairingCode code,
-    void Function(CommissioningStage stage) onProgress, {
-    MatterDiscoveredDevice? device,
-  }) async {
-    final added = await widget.controller.commission(
-      code,
-      device: device,
-      onProgress: onProgress,
-    );
-    return matterNodeRecord(device: added.device, node: added.node);
-  }
-
   void _open(BuildContext context, MatterNodeRecord record) {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
@@ -152,13 +139,9 @@ class _MatterDevicesAppState extends State<MatterDevicesApp> {
       MaterialPageRoute(
         builder: (context) => MatterDiscoverPage(
           directory: widget.directory,
+          controller: widget.controller,
           discover: () =>
               widget.controller.discover(timeout: const Duration(seconds: 4)),
-          commission: (device, code, onProgress) => _commission(
-            MatterPairingCode.parse(code),
-            onProgress,
-            device: device,
-          ),
         ),
       ),
     );
@@ -175,9 +158,8 @@ class _MatterDevicesAppState extends State<MatterDevicesApp> {
     final record = await Navigator.of(context).push<MatterNodeRecord>(
       MaterialPageRoute(
         builder: (context) => MatterCommissionPage(
+          controller: widget.controller,
           initialCode: initialCode,
-          commission: (code, onProgress) =>
-              _commission(MatterPairingCode.parse(code), onProgress),
         ),
       ),
     );

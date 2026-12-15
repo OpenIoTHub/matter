@@ -1,3 +1,7 @@
+## 0.1.15
+
+- Run standard Matter onboarding in the UI: parse the manual code or QR payload, match the discriminator, and commission over the local network.
+
 ## 0.1.14
 
 - Show devices, discovery results, and controls on cards, with an empty state and a connection chip.

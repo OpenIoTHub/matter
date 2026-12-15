@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:matter/matter.dart';
 
+import 'commissioning.dart';
 import 'device_actions.dart';
 import 'panels.dart';
 import 'text.dart';
@@ -25,35 +26,9 @@ class MatterHomePage extends StatelessWidget {
   final String? title;
 
   Future<void> _add(BuildContext context) async {
-    final text = MatterUiText.of(context);
     final record = await Navigator.of(context).push<MatterNodeRecord>(
       MaterialPageRoute(
-        builder: (context) => MatterCommissionPage(
-          commission: (code, onProgress) async {
-            final added = await controller.commission(
-              MatterPairingCode.parse(code),
-              onProgress: onProgress,
-            );
-            final device = added.device;
-            final name = device.nodeLabel.isNotEmpty
-                ? device.nodeLabel
-                : (device.productName.isNotEmpty
-                      ? device.productName
-                      : text.devices);
-            return MatterNodeRecord(
-              nodeId: device.nodeId,
-              name: name,
-              addresses: [
-                for (final address in added.node.addresses) address.toString(),
-              ],
-              vendorName: device.vendorName,
-              productName: device.productName,
-              vendorId: device.vendorId,
-              productId: device.productId,
-              serialNumber: device.serialNumber,
-            );
-          },
-        ),
+        builder: (context) => MatterCommissionPage(controller: controller),
       ),
     );
     if (record == null) return;
@@ -200,19 +175,33 @@ void _replace(MatterDirectory directory, int nodeId, MatterNodeRecord record) {
   }
 }
 
-/// Asks for a pairing code and reports commissioning progress.
+/// Standard Matter onboarding: parse the code, then commission on the network.
+///
+/// Pass [controller] to run [MatterStandardCommissioning]. [commission] remains
+/// for a caller that already owns the session.
 class MatterCommissionPage extends StatefulWidget {
   const MatterCommissionPage({
     super.key,
-    required this.commission,
+    this.controller,
+    this.commission,
+    this.device,
     this.initialCode = '',
-  });
+  }) : assert(
+         controller != null || commission != null,
+         'Provide a controller or a commission callback',
+       );
 
+  final MatterController? controller;
+
+  /// Used when [controller] is null.
   final Future<MatterNodeRecord> Function(
     String code,
     void Function(CommissioningStage stage) onProgress,
-  )
+  )?
   commission;
+
+  /// A device the user already picked. Skips discriminator search.
+  final MatterDiscoveredDevice? device;
   final String initialCode;
 
   @override
@@ -225,6 +214,8 @@ class _MatterCommissionPageState extends State<MatterCommissionPage> {
   );
   CommissioningStage? _stage;
   bool _busy = false;
+  MatterOnboardingIssue? _issue;
+  List<MatterDiscoveredDevice>? _candidates;
 
   @override
   void initState() {
@@ -240,19 +231,34 @@ class _MatterCommissionPageState extends State<MatterCommissionPage> {
     super.dispose();
   }
 
-  Future<void> _submit() async {
+  Future<void> _submit({MatterDiscoveredDevice? chosen}) async {
     final code = _code.text.trim();
     if (code.isEmpty || _busy) return;
     setState(() {
       _busy = true;
       _stage = null;
+      _issue = null;
+      if (chosen != null) _candidates = null;
     });
     try {
-      final record = await widget.commission(code, (stage) {
-        if (mounted) setState(() => _stage = stage);
-      });
+      final record = widget.controller == null
+          ? await widget.commission!(code, (stage) {
+              if (mounted) setState(() => _stage = stage);
+            })
+          : await MatterStandardCommissioning.commission(
+              controller: widget.controller!,
+              payload: code,
+              device: chosen ?? widget.device,
+              onProgress: (stage) {
+                if (mounted) setState(() => _stage = stage);
+              },
+            );
       if (!mounted) return;
       Navigator.of(context).pop(record);
+    } on MatterAmbiguousDeviceException catch (error) {
+      if (mounted) setState(() => _candidates = error.candidates);
+    } on MatterOnboardingException catch (error) {
+      if (mounted) setState(() => _issue = error.issue);
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(
@@ -267,6 +273,9 @@ class _MatterCommissionPageState extends State<MatterCommissionPage> {
   @override
   Widget build(BuildContext context) {
     final text = MatterUiText.of(context);
+    final parsed = MatterPairingCode.tryParse(_code.text);
+    final scheme = Theme.of(context).colorScheme;
+    final candidates = _candidates;
     return Scaffold(
       appBar: AppBar(title: Text(text.addDevice)),
       body: ListView(
@@ -274,9 +283,9 @@ class _MatterCommissionPageState extends State<MatterCommissionPage> {
         children: [
           Text(
             text.pairingHint,
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-            ),
+            style: Theme.of(
+              context,
+            ).textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
           ),
           const SizedBox(height: 16),
           TextField(
@@ -286,12 +295,49 @@ class _MatterCommissionPageState extends State<MatterCommissionPage> {
             decoration: InputDecoration(
               labelText: text.pairingCode,
               prefixIcon: const Icon(Icons.pin_outlined),
+              errorText: _issue == MatterOnboardingIssue.invalidCode
+                  ? text.invalidPairing
+                  : null,
             ),
             onSubmitted: (_) => _submit(),
           ),
+          if (parsed != null) ...[
+            const SizedBox(height: 16),
+            _FlowNote(code: parsed, text: text),
+          ],
+          if (_issue == MatterOnboardingIssue.notOnNetwork) ...[
+            const SizedBox(height: 12),
+            Text(text.networkHint, style: TextStyle(color: scheme.error)),
+          ],
+          if (candidates != null) ...[
+            const SizedBox(height: 16),
+            Text(
+              text.chooseDevice,
+              style: Theme.of(context).textTheme.titleSmall,
+            ),
+            for (final device in candidates)
+              Card(
+                margin: const EdgeInsets.only(top: 8),
+                child: ListTile(
+                  title: Text(
+                    device.deviceName.isEmpty
+                        ? device.instance
+                        : device.deviceName,
+                  ),
+                  subtitle: Text(
+                    device.addresses.isEmpty
+                        ? '${device.host}:${device.port}'
+                        : device.addresses.join(', '),
+                  ),
+                  onTap: _busy ? null : () => _submit(chosen: device),
+                ),
+              ),
+          ],
           const SizedBox(height: 20),
           FilledButton.icon(
-            onPressed: _busy || _code.text.trim().isEmpty ? null : _submit,
+            onPressed: _busy || _code.text.trim().isEmpty
+                ? null
+                : () => _submit(),
             icon: _busy
                 ? const SizedBox.square(
                     dimension: 18,
@@ -302,12 +348,59 @@ class _MatterCommissionPageState extends State<MatterCommissionPage> {
           ),
           if (_stage != null) ...[
             const SizedBox(height: 24),
-            LinearProgressIndicator(),
-            const SizedBox(height: 12),
-            Text(_stage!.name, style: Theme.of(context).textTheme.titleSmall),
+            for (final stage in CommissioningStage.values)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: Row(
+                  children: [
+                    Icon(
+                      stage.index < _stage!.index
+                          ? Icons.check_circle
+                          : stage == _stage
+                          ? Icons.radio_button_checked
+                          : Icons.radio_button_unchecked,
+                      size: 20,
+                      color: stage.index <= _stage!.index
+                          ? scheme.primary
+                          : scheme.outline,
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(child: Text(text.stageLabel(stage))),
+                  ],
+                ),
+              ),
           ],
         ],
       ),
+    );
+  }
+}
+
+class _FlowNote extends StatelessWidget {
+  const _FlowNote({required this.code, required this.text});
+
+  final MatterPairingCode code;
+  final MatterUiText text;
+
+  @override
+  Widget build(BuildContext context) {
+    final message = switch (code.commissioningFlow) {
+      1 => text.userIntent,
+      2 => text.customFlow,
+      _ => null,
+    };
+    final capabilities = code.discoveryCapabilities;
+    final offNetwork = capabilities != null && (capabilities & 4) == 0;
+    if (message == null && !offNetwork) return const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (message != null) Text(message),
+        if (offNetwork) ...[
+          if (message != null) const SizedBox(height: 8),
+          Text(text.networkHint),
+        ],
+      ],
     );
   }
 }

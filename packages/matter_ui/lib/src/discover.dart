@@ -21,18 +21,25 @@ class MatterDiscoverPage extends StatefulWidget {
   const MatterDiscoverPage({
     super.key,
     required this.discover,
-    required this.commission,
     required this.directory,
-  });
+    this.controller,
+    this.commission,
+  }) : assert(
+         controller != null || commission != null,
+         'Provide a controller or a commission callback',
+       );
 
   final Future<List<MatterDiscoveredDevice>> Function() discover;
 
-  /// Commission [device] with the pairing [code].
+  /// Runs standard onboarding for the device the user picks.
+  final MatterController? controller;
+
+  /// Used when [controller] is null.
   final Future<MatterNodeRecord> Function(
     MatterDiscoveredDevice device,
     String code,
     void Function(CommissioningStage stage) onProgress,
-  )
+  )?
   commission;
 
   final MatterDirectory directory;
@@ -84,10 +91,15 @@ class _MatterDiscoverPageState extends State<MatterDiscoverPage> {
   Future<void> _add(MatterDiscoveredDevice device) async {
     final record = await Navigator.of(context).push<MatterNodeRecord>(
       MaterialPageRoute(
-        builder: (context) => MatterCommissionPage(
-          commission: (code, onProgress) =>
-              widget.commission(device, code, onProgress),
-        ),
+        builder: (context) => widget.controller == null
+            ? MatterCommissionPage(
+                commission: (code, onProgress) =>
+                    widget.commission!(device, code, onProgress),
+              )
+            : MatterCommissionPage(
+                controller: widget.controller,
+                device: device,
+              ),
       ),
     );
     if (record == null || !mounted) return;
