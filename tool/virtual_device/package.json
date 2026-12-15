@@ -1,0 +1,9 @@
+{
+  "name": "oih-matter-test-device",
+  "private": true,
+  "type": "module",
+  "description": "Virtual Matter devices (matter.js) used as the far end of the Matter end-to-end tests.",
+  "dependencies": {
+    "@matter/main": "0.18.1"
+  }
+}
