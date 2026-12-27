@@ -646,4 +646,104 @@ void main() {
     expect(NetworkManagementReadings.threadVersion(ep), 4);
     expect(NetworkManagementReadings.threadInterfaceEnabled(ep), isTrue);
   });
+
+  test(
+    'Scenes, ThermostatUI, AmbientContext, EnergyPreference, Tariff, WoL, ZoneManagement, Microwave watts',
+    () async {
+      final ep = MockEndpoint(
+        serverClusters: [
+          ClusterId.scenesManagement,
+          ClusterId.thermostatUserInterfaceConfiguration,
+          ClusterId.ambientContextSensing,
+          ClusterId.energyPreference,
+          ClusterId.commodityTariff,
+          ClusterId.wakeOnLan,
+          ClusterId.zoneManagement,
+          ClusterId.microwaveOvenControl,
+        ],
+        initial: {
+          ClusterId.thermostatUserInterfaceConfiguration: {
+            0: const TlvElement.uint(0),
+            1: const TlvElement.uint(0),
+          },
+          ClusterId.ambientContextSensing: {
+            0: const TlvElement.boolean(true),
+            7: const TlvElement.uint(3),
+          },
+          ClusterId.energyPreference: {
+            0: TlvElement.array([
+              TlvElement.struct(const [
+                TlvElement.uint(0, tag: 0),
+                TlvElement.string('Efficiency', tag: 1),
+              ]),
+              TlvElement.struct(const [
+                TlvElement.uint(100, tag: 0),
+                TlvElement.string('Comfort', tag: 1),
+              ]),
+            ]),
+            1: const TlvElement.uint(0),
+          },
+          ClusterId.commodityTariff: {
+            0: TlvElement.struct(const [
+              TlvElement.string('Time-of-Use', tag: 0),
+              TlvElement.string('GridCo', tag: 1),
+            ]),
+            1: const TlvElement.uint(0),
+          },
+          ClusterId.wakeOnLan: {
+            0: const TlvElement.string('AA:BB:CC:DD:EE:FF'),
+          },
+          ClusterId.zoneManagement: {
+            4: const TlvElement.uint(10),
+            5: const TlvElement.uint(5),
+          },
+          ClusterId.microwaveOvenControl: {
+            0: const TlvElement.uint(60),
+            6: TlvElement.array(const [
+              TlvElement.uint(600),
+              TlvElement.uint(900),
+            ]),
+            7: const TlvElement.uint(0),
+          },
+        },
+      );
+
+      await ScenesControl.recallScene(ep, groupId: 1, sceneId: 2);
+      expect(ep.invocations.last.cluster, ClusterId.scenesManagement);
+      expect(ep.invocations.last.command, ScenesControl.commandRecallScene);
+
+      await ThermostatUiControl.setKeypadLockout(
+        ep,
+        ThermostatUiControl.lockoutLevel1,
+      );
+      expect(
+        ThermostatUiControl.keypadLockout(ep),
+        ThermostatUiControl.lockoutLevel1,
+      );
+
+      expect(AmbientContextReadings.humanActivityDetected(ep), isTrue);
+      expect(AmbientContextReadings.objectCount(ep), 3);
+
+      expect(EnergyPreferenceControl.balances(ep), [
+        (0, 'Efficiency'),
+        (1, 'Comfort'),
+      ]);
+      await EnergyPreferenceControl.setBalance(ep, 1);
+      expect(EnergyPreferenceControl.currentBalance(ep), 1);
+
+      expect(CommodityTariffReadings.tariffLabel(ep), 'Time-of-Use');
+      expect(CommodityTariffReadings.providerName(ep), 'GridCo');
+
+      expect(WakeOnLanReadings.macAddress(ep), 'AA:BB:CC:DD:EE:FF');
+
+      expect(ZoneManagementControl.sensitivity(ep), 5);
+      await ZoneManagementControl.setSensitivity(ep, 8);
+      expect(ZoneManagementControl.sensitivity(ep), 8);
+
+      await MicrowaveControl.startWithWattIndex(ep, seconds: 90, wattIndex: 1);
+      expect(ep.invocations.last.fields?[3]?.asInt, 1);
+      await MicrowaveControl.addMoreTime(ep, 30);
+      expect(ep.invocations.last.command, MicrowaveControl.commandAddMoreTime);
+    },
+  );
 }

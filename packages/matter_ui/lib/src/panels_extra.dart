@@ -948,6 +948,47 @@ class MatterEnergyPanel extends StatelessWidget {
               cluster: ClusterId.deviceEnergyManagementMode,
               label: text.mode,
             ),
+            if (endpoint.hasCluster(ClusterId.energyPreference))
+              () {
+                final balances = EnergyPreferenceControl.balances(endpoint);
+                if (balances.isEmpty) return const SizedBox.shrink();
+                return Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8, bottom: 4),
+                      child: Text(
+                        text.mode,
+                        style: Theme.of(context).textTheme.labelMedium,
+                      ),
+                    ),
+                    MatterChoiceChips(
+                      options: balances,
+                      selected: EnergyPreferenceControl.currentBalance(
+                        endpoint,
+                      ),
+                      enabled: endpoint.online,
+                      onSelected: (v) => runMatterAction(
+                        context,
+                        () => EnergyPreferenceControl.setBalance(endpoint, v),
+                      ),
+                    ),
+                  ],
+                );
+              }(),
+            if (endpoint.hasCluster(ClusterId.electricalGridConditions))
+              () {
+                final intensity = ElectricalGridControl.gridCarbonIntensity(
+                  endpoint,
+                );
+                if (intensity == null) return const SizedBox.shrink();
+                return MatterMetric(
+                  label: 'CO₂',
+                  value: '$intensity',
+                  unit: 'g/kWh',
+                );
+              }(),
           ],
         );
       },
@@ -1259,6 +1300,12 @@ class MatterMediaPanel extends StatelessWidget {
                   child: Text(text.sleep),
                 ),
               ),
+            if (endpoint.hasCluster(ClusterId.wakeOnLan))
+              () {
+                final mac = WakeOnLanReadings.macAddress(endpoint);
+                if (mac == null || mac.isEmpty) return const SizedBox.shrink();
+                return MatterMetric(label: 'MAC', value: mac);
+              }(),
           ],
         );
       },
@@ -1568,6 +1615,23 @@ class MatterCameraPanel extends StatelessWidget {
                 label: text.position,
                 value: '${SwitchPosition.current(endpoint) ?? '—'}',
               ),
+            if (endpoint.hasCluster(ClusterId.zoneManagement))
+              () {
+                final sens = ZoneManagementControl.sensitivity(endpoint);
+                final max = ZoneManagementControl.sensitivityMax(endpoint);
+                if (sens == null || max <= 1) return const SizedBox.shrink();
+                return MatterCommandSlider(
+                  icon: Icons.radar_outlined,
+                  label: text.mode,
+                  min: 1,
+                  max: max,
+                  value: sens,
+                  enabled: endpoint.online,
+                  display: (v) => '$v / $max',
+                  onCommit: (v) =>
+                      ZoneManagementControl.setSensitivity(endpoint, v),
+                );
+              }(),
             MatterBatterySection(endpoint: endpoint, text: text),
           ],
         );

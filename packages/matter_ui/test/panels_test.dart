@@ -449,6 +449,37 @@ void main() {
     );
     expect(openButton.onPressed, isNull);
   });
+
+  testWidgets('microwave watts mode and +30s button send expected commands', (
+    tester,
+  ) async {
+    final micro = FakeEndpoint(
+      deviceTypes: const [DeviceTypeId.microwaveOven],
+      serverClusters: const [
+        ClusterId.operationalState,
+        ClusterId.microwaveOvenControl,
+      ],
+      values: {
+        ClusterId.operationalState: {4: const TlvElement.uint(0)},
+        ClusterId.microwaveOvenControl: {
+          0: const TlvElement.uint(60),
+          6: TlvElement.array(const [
+            TlvElement.uint(600),
+            TlvElement.uint(900),
+          ]),
+          7: const TlvElement.uint(1),
+        },
+      },
+    );
+    await tester.pumpWidget(
+      _wrap(Builder(builder: (c) => matterEndpointPanel(c, micro))),
+    );
+    expect(find.text('600 W'), findsOneWidget);
+    expect(find.text('900 W'), findsOneWidget);
+    await tester.tap(find.text('+30s'));
+    await tester.pump();
+    expect(micro.commands, [(ClusterId.microwaveOvenControl, 1)]);
+  });
 }
 
 class FakeEndpoint implements MatterEndpointApi {

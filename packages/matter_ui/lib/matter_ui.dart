@@ -8,6 +8,6 @@ export 'src/commissioning.dart';
 export 'src/device_actions.dart';
 export 'src/discover.dart';
 export 'src/pages.dart';
-export 'src/panels.dart' show matterEndpointPanel;
+export 'src/panels.dart';
 export 'src/text.dart';
 export 'src/widgets.dart' show MatterOnOffPanel;

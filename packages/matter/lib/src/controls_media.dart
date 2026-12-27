@@ -358,3 +358,11 @@ abstract final class LowPowerControl {
   static Future<void> sleep(MatterEndpointApi endpoint) =>
       endpoint.invoke(ClusterId.lowPower, commandSleep);
 }
+
+/// Wake on LAN 簇（0x0503）：网络唤醒 MAC 地址。
+abstract final class WakeOnLanReadings {
+  static const int attributeMacAddress = 0x0000;
+
+  static String? macAddress(MatterEndpointApi endpoint) =>
+      endpoint.stringAttribute(ClusterId.wakeOnLan, attributeMacAddress);
+}

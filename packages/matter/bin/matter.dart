@@ -68,11 +68,19 @@ Future<void> _run(List<String> args) async {
           existing == null,
           parsed,
         );
+      case 'list':
+        _list(directory);
+      case 'inspect':
+        await _inspect(controller, directory, parsed);
       case 'on':
       case 'off':
         await _switch(controller, directory, parsed, parsed.command == 'on');
       case 'read':
         await _read(controller, directory, parsed);
+      case 'invoke':
+        await _invoke(controller, directory, parsed);
+      case 'remove':
+        await _remove(controller, directory, storage, parsed);
       default:
         throw FormatException(_usage);
     }
@@ -87,9 +95,13 @@ Usage: matter [--store <file>] <command>
 
   discover [--timeout <seconds>]
   commission <pairing-code> [--name <name>]
+  list
+  inspect <node>
   on <node> <endpoint>
   off <node> <endpoint>
   read <node> <endpoint> <cluster> <attribute>
+  invoke <node> <endpoint> <cluster> <command>
+  remove <node>
 
 <node> is a node id (hex) or the name saved at commission time.
 Numbers accept decimal or 0x hex.
@@ -182,6 +194,83 @@ Future<void> _read(
   );
   final value = await node.readAttribute(endpoint, cluster, attribute);
   stdout.writeln(jsonEncode(value.toDart()));
+}
+
+void _list(MatterDirectory directory) {
+  if (directory.devices.isEmpty) {
+    stdout.writeln('no devices yet');
+    return;
+  }
+  for (final device in directory.devices) {
+    final details = [
+      if (device.vendorName.isNotEmpty) device.vendorName,
+      if (device.productName.isNotEmpty) device.productName,
+    ].join(' ');
+    stdout.writeln('${device.key}  ${device.name}  $details'.trimRight());
+  }
+}
+
+Future<void> _inspect(
+  MatterController controller,
+  MatterDirectory directory,
+  _Args args,
+) async {
+  final record = _node(directory, args.positional(0, 'node'));
+  final node = controller.node(
+    record.nodeId,
+    addresses: record.datagramAddresses,
+  );
+  final endpoints = await node.readStructure();
+  for (final ep in endpoints) {
+    final types = [
+      for (final t in ep.deviceTypes)
+        DeviceTypeId.name(t) ?? '0x${t.toRadixString(16)}',
+    ].join(', ');
+    final clusters = [
+      for (final c in ep.serverClusters)
+        ClusterId.name(c) ?? '0x${c.toRadixString(16)}',
+    ].join(', ');
+    final label = node.endpointLabel(ep.id);
+    final suffix = label.isEmpty ? '' : '  ($label)';
+    stdout.writeln('endpoint ${ep.id}$suffix  [$types]');
+    stdout.writeln('  clusters: $clusters');
+  }
+}
+
+Future<void> _invoke(
+  MatterController controller,
+  MatterDirectory directory,
+  _Args args,
+) async {
+  final record = _node(directory, args.positional(0, 'node'));
+  final endpoint = _number(args.positional(1, 'endpoint'));
+  final cluster = _number(args.positional(2, 'cluster'));
+  final command = _number(args.positional(3, 'command'));
+  final node = controller.node(
+    record.nodeId,
+    addresses: record.datagramAddresses,
+  );
+  final result = await node.invoke(endpoint, cluster, command);
+  stdout.writeln(
+    result.fields == null ? 'ok' : jsonEncode(result.fields!.toDart()),
+  );
+}
+
+Future<void> _remove(
+  MatterController controller,
+  MatterDirectory directory,
+  FileMatterStorage storage,
+  _Args args,
+) async {
+  final record = _node(directory, args.positional(0, 'node'));
+  final node = controller.node(
+    record.nodeId,
+    addresses: record.datagramAddresses,
+  );
+  await node.removeFromFabric();
+  directory.devices.removeWhere((item) => item.nodeId == record.nodeId);
+  await storage.write(directory.encode());
+  stdout.writeln('removed ${record.key}');
 }
 
 MatterNodeRecord _node(MatterDirectory directory, String token) {

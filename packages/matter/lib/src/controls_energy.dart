@@ -260,3 +260,80 @@ abstract final class CommodityMeteringReadings {
     ];
   }
 }
+
+/// Energy Preference 簇（0x009B）：能耗与效率偏好档位。
+abstract final class EnergyPreferenceControl {
+  static const int attributeEnergyBalances = 0x0000;
+  static const int attributeCurrentEnergyBalance = 0x0001;
+  static const int attributeLowPowerModeSensitivities = 0x0003;
+  static const int attributeCurrentLowPowerModeSensitivity = 0x0004;
+
+  static List<(int, String)> balances(MatterEndpointApi endpoint) {
+    final element = endpoint.attribute(
+      ClusterId.energyPreference,
+      attributeEnergyBalances,
+    );
+    if (element == null ||
+        (element.type != TlvType.array && element.type != TlvType.list)) {
+      return const [];
+    }
+    final result = <(int, String)>[];
+    for (var i = 0; i < element.children.length; i++) {
+      final item = element.children[i];
+      if (item.type != TlvType.struct) continue;
+      final label = item[1]?.value;
+      final step = item[0]?.asIntOrNull;
+      result.add((
+        i,
+        label is String && label.isNotEmpty
+            ? label
+            : (step != null ? '$step%' : '#$i'),
+      ));
+    }
+    return result;
+  }
+
+  static int? currentBalance(MatterEndpointApi endpoint) => endpoint
+      .intAttribute(ClusterId.energyPreference, attributeCurrentEnergyBalance);
+
+  static Future<void> setBalance(MatterEndpointApi endpoint, int index) async {
+    await endpoint.write(
+      ClusterId.energyPreference,
+      attributeCurrentEnergyBalance,
+      TlvElement.uint(index),
+    );
+    await endpoint.read(
+      ClusterId.energyPreference,
+      attributeCurrentEnergyBalance,
+    );
+  }
+}
+
+/// Commodity Tariff 簇（0x0700）：阶梯/分时电价方案信息。
+abstract final class CommodityTariffReadings {
+  static const int attributeTariffInfo = 0x0000;
+  static const int attributeTariffUnit = 0x0001;
+
+  static String? tariffLabel(MatterEndpointApi endpoint) {
+    final struct = endpoint.attribute(
+      ClusterId.commodityTariff,
+      attributeTariffInfo,
+    );
+    if (struct == null || struct.type != TlvType.struct) return null;
+    final value = struct[0]?.value;
+    return value is String && value.isNotEmpty ? value : null;
+  }
+
+  static String? providerName(MatterEndpointApi endpoint) {
+    final struct = endpoint.attribute(
+      ClusterId.commodityTariff,
+      attributeTariffInfo,
+    );
+    if (struct == null || struct.type != TlvType.struct) return null;
+    final value = struct[1]?.value;
+    return value is String && value.isNotEmpty ? value : null;
+  }
+
+  static int? tariffUnit(MatterEndpointApi endpoint) =>
+      endpoint.intAttribute(ClusterId.commodityTariff, attributeTariffUnit);
+}

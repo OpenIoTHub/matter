@@ -428,3 +428,32 @@ abstract final class NetworkManagementReadings {
         attributeInterfaceEnabled,
       );
 }
+
+/// Zone Management 簇（0x0550）：摄像头侦测灵敏度。
+abstract final class ZoneManagementControl {
+  static const int attributeSensitivityMax = 0x0004;
+  static const int attributeSensitivity = 0x0005;
+
+  static int? sensitivity(MatterEndpointApi endpoint) =>
+      endpoint.intAttribute(ClusterId.zoneManagement, attributeSensitivity);
+
+  static int sensitivityMax(MatterEndpointApi endpoint) =>
+      endpoint.intAttribute(
+        ClusterId.zoneManagement,
+        attributeSensitivityMax,
+      ) ??
+      10;
+
+  static Future<void> setSensitivity(
+    MatterEndpointApi endpoint,
+    int level,
+  ) async {
+    final max = sensitivityMax(endpoint);
+    await endpoint.write(
+      ClusterId.zoneManagement,
+      attributeSensitivity,
+      TlvElement.uint(level.clamp(1, max)),
+    );
+    await endpoint.read(ClusterId.zoneManagement, attributeSensitivity);
+  }
+}

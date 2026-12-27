@@ -473,6 +473,50 @@ class MatterSensorPanel extends StatelessWidget {
                 value: '${MatterMeasurements.soilMoisture(endpoint) ?? '—'}',
                 unit: '%',
               ),
+            if (endpoint.hasCluster(ClusterId.booleanStateConfiguration))
+              () {
+                final supported =
+                    BooleanStateConfigurationControl.supportedSensitivityLevels(
+                      endpoint,
+                    );
+                final level = BooleanStateConfigurationControl.sensitivityLevel(
+                  endpoint,
+                );
+                if (supported == null || supported <= 1) {
+                  return const SizedBox.shrink();
+                }
+                return MatterCommandSlider(
+                  icon: Icons.tune,
+                  label: text.mode,
+                  min: 0,
+                  max: supported - 1,
+                  value: level,
+                  enabled: endpoint.online && level != null,
+                  display: (v) => '${v + 1} / $supported',
+                  onCommit: (v) =>
+                      BooleanStateConfigurationControl.setSensitivityLevel(
+                        endpoint,
+                        v,
+                      ),
+                );
+              }(),
+            if (endpoint.hasCluster(ClusterId.ambientContextSensing)) ...[
+              if (AmbientContextReadings.humanActivityDetected(endpoint) !=
+                  null)
+                MatterMetric(
+                  label: text.occupied,
+                  value: flag(
+                    AmbientContextReadings.humanActivityDetected(endpoint),
+                    text.on,
+                    text.off,
+                  ),
+                ),
+              if (AmbientContextReadings.objectCount(endpoint) != null)
+                MatterMetric(
+                  label: text.state,
+                  value: '${AmbientContextReadings.objectCount(endpoint)}',
+                ),
+            ],
             MatterBatterySection(endpoint: endpoint, text: text),
           ],
         );
@@ -696,6 +740,21 @@ class MatterThermostatPanel extends StatelessWidget {
                     : ThermostatControl.format((room * 100).round()),
                 unit: '℃',
               ),
+              if (ThermostatControl.outdoorTemperature(endpoint) != null)
+                MatterMetric(
+                  label: text.temperature,
+                  value: ThermostatControl.format(
+                    (ThermostatControl.outdoorTemperature(endpoint)! * 100)
+                        .round(),
+                  ),
+                  unit: '℃',
+                ),
+              if (endpoint.hasCluster(ClusterId.relativeHumidityMeasurement))
+                MatterMetric(
+                  label: text.humidity,
+                  value: matterReading(MatterMeasurements.humidity(endpoint)),
+                  unit: '%',
+                ),
               MatterChoiceChips(
                 options: [
                   (ThermostatControl.modeOff, text.off),
@@ -795,6 +854,29 @@ class MatterThermostatPanel extends StatelessWidget {
             ),
             if (endpoint.hasCluster(ClusterId.deviceEnergyManagement))
               MatterEnergyPanel(endpoint: endpoint, text: text),
+            if (endpoint.hasCluster(
+              ClusterId.thermostatUserInterfaceConfiguration,
+            ))
+              () {
+                final lockout = ThermostatUiControl.keypadLockout(endpoint);
+                if (lockout == null) return const SizedBox.shrink();
+                return SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(text.lock),
+                  value: lockout != ThermostatUiControl.lockoutNone,
+                  onChanged: endpoint.online
+                      ? (locked) => runMatterAction(
+                          context,
+                          () => ThermostatUiControl.setKeypadLockout(
+                            endpoint,
+                            locked
+                                ? ThermostatUiControl.lockoutLevel1
+                                : ThermostatUiControl.lockoutNone,
+                          ),
+                        )
+                      : null,
+                );
+              }(),
           ],
         );
       },
@@ -876,6 +958,26 @@ class _FanControlsBody extends StatelessWidget {
             ),
           ),
         ],
+        if (FanSpeedControl.supports(endpoint, FanSpeedControl.featureRocking))
+          () {
+            final support = FanSpeedControl.rockSupport(endpoint) ?? 0;
+            final setting = FanSpeedControl.rockSetting(endpoint);
+            if (support == 0 || setting == null) return const SizedBox.shrink();
+            return SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(text.auto),
+              value: setting != 0,
+              onChanged: endpoint.online
+                  ? (on) => runMatterAction(
+                      context,
+                      () => FanSpeedControl.setRockSetting(
+                        endpoint,
+                        on ? support : 0,
+                      ),
+                    )
+                  : null,
+            );
+          }(),
       ],
     );
   }
@@ -1100,6 +1202,7 @@ class MatterMicrowavePanel extends StatefulWidget {
 class _MatterMicrowavePanelState extends State<MatterMicrowavePanel> {
   int? _seconds;
   int? _power;
+  int? _wattIndex;
 
   String _opStateLabel(int? state) => switch (state) {
     ApplianceControl.stateStopped => widget.text.stopped,
@@ -1117,6 +1220,7 @@ class _MatterMicrowavePanelState extends State<MatterMicrowavePanel> {
       endpoint: endpoint,
       builder: (context) {
         final powerRange = MicrowaveControl.powerRange(endpoint);
+        final watts = MicrowaveControl.supportedWatts(endpoint);
         final maxSeconds = MicrowaveControl.maxCookTime(
           endpoint,
         ).clamp(10, 3600);
@@ -1127,6 +1231,8 @@ class _MatterMicrowavePanelState extends State<MatterMicrowavePanel> {
               powerRange.$1,
               powerRange.$2,
             );
+        final wattIndex =
+            _wattIndex ?? MicrowaveControl.selectedWattIndex(endpoint) ?? 0;
         return Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -1163,40 +1269,61 @@ class _MatterMicrowavePanelState extends State<MatterMicrowavePanel> {
                   ),
                 ],
               ),
-              Row(
-                children: [
-                  const Icon(Icons.bolt_outlined),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('${text.power}  $power'),
-                        Slider(
-                          min: powerRange.$1.toDouble(),
-                          max: powerRange.$2.toDouble(),
-                          value: power.toDouble(),
-                          onChanged: endpoint.online
-                              ? (v) => setState(() => _power = v.round())
-                              : null,
-                        ),
-                      ],
+              if (watts.isNotEmpty)
+                MatterChoiceChips(
+                  options: [
+                    for (var i = 0; i < watts.length; i++) (i, '${watts[i]} W'),
+                  ],
+                  selected: wattIndex,
+                  enabled: endpoint.online,
+                  onSelected: (v) => setState(() => _wattIndex = v),
+                )
+              else
+                Row(
+                  children: [
+                    const Icon(Icons.bolt_outlined),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('${text.power}  $power'),
+                          Slider(
+                            min: powerRange.$1.toDouble(),
+                            max: powerRange.$2.toDouble(),
+                            value: power.toDouble(),
+                            onChanged: endpoint.online
+                                ? (v) => setState(() => _power = v.round())
+                                : null,
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                ],
-              ),
+                  ],
+                ),
             ],
             MatterActionRow(
               enabled: endpoint.online,
               actions: [
-                if (endpoint.hasCluster(ClusterId.microwaveOvenControl))
+                if (endpoint.hasCluster(ClusterId.microwaveOvenControl)) ...[
                   (
                     text.start,
-                    () => MicrowaveControl.start(
-                      endpoint,
-                      seconds: seconds,
-                      power: power,
-                    ),
+                    () => watts.isNotEmpty
+                        ? MicrowaveControl.startWithWattIndex(
+                            endpoint,
+                            seconds: seconds,
+                            wattIndex: wattIndex,
+                          )
+                        : MicrowaveControl.start(
+                            endpoint,
+                            seconds: seconds,
+                            power: power,
+                          ),
                   ),
+                  (
+                    text.addTime,
+                    () => MicrowaveControl.addMoreTime(endpoint, 30),
+                  ),
+                ],
                 if (endpoint.hasCluster(ClusterId.operationalState)) ...[
                   (
                     text.pause,
@@ -1610,6 +1737,17 @@ class MatterMeterPanel extends StatelessWidget {
             if (pod != null)
               MatterMetric(label: text.pointOfDelivery, value: pod),
             if (proto != null) MatterMetric(label: text.details, value: proto),
+            if (endpoint.hasCluster(ClusterId.commodityMetering))
+              () {
+                final quantities = CommodityMeteringReadings.quantities(
+                  endpoint,
+                );
+                if (quantities.isEmpty) return const SizedBox.shrink();
+                return MatterMetric(
+                  label: text.energyImported,
+                  value: quantities.join(', '),
+                );
+              }(),
           ],
         );
       },
@@ -1635,9 +1773,13 @@ class MatterPricePanel extends StatelessWidget {
         final rawPrice = CommodityPriceReading.rawPrice(endpoint);
         final currency = CommodityPriceReading.currency(endpoint);
         final unit = CommodityPriceReading.unitLabel(
-          CommodityPriceReading.tariffUnit(endpoint),
+          CommodityPriceReading.tariffUnit(endpoint) ??
+              CommodityTariffReadings.tariffUnit(endpoint),
         );
-        final description = CommodityPriceReading.description(endpoint);
+        final description =
+            CommodityPriceReading.description(endpoint) ??
+            CommodityTariffReadings.tariffLabel(endpoint);
+        final provider = CommodityTariffReadings.providerName(endpoint);
         final formatted = rawPrice == null
             ? '—'
             : currency != null
@@ -1647,9 +1789,17 @@ class MatterPricePanel extends StatelessWidget {
                 currency.decimals,
               )
             : '$rawPrice';
-        return MatterMetric(
-          label: description ?? text.price,
-          value: unit == null ? formatted : '$formatted / $unit',
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            MatterMetric(
+              label: description ?? text.price,
+              value: unit == null ? formatted : '$formatted / $unit',
+            ),
+            if (provider != null)
+              MatterMetric(label: text.details, value: provider),
+          ],
         );
       },
     );

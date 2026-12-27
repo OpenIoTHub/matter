@@ -1,3 +1,10 @@
+## 0.1.16
+
+- Complete Matter 1.0–1.5 device UI panel coverage: Speaker, Smoke/CO Alarm, Pump, Switch/Doorbell, Vacuum (modes & service areas), Appliances (Dishwasher, Washer, Dryer, Oven, Cook Surface), Refrigerator/Cabinet, Microwave (cook time, power/watts, +30s), Energy/Solar/Battery/Water Heater, Media Players/Content Apps, Cameras/PTZ/Privacy, and Network Infrastructure/Thread Border Router.
+- Add Hue & Saturation color controls to `MatterLightPanel`, Tilt slider to `MatterCoveringPanel`, dynamic `FanModeSequence` & filter monitoring to `MatterFanPanel`, interactive mode chips to `MatterModePanel`, sound picker to `MatterChimePanel`, Identify button on endpoint cards, and Battery display.
+- Fix Contact Sensor inverted boolean state, Speaker routing (volume instead of chime), offline action button disabling, formatted Commodity Price display, and Meter Identity labels.
+- Export all built-in device panel widgets from `package:matter_ui/matter_ui.dart`.
+
 ## 0.1.15
 
 - Run standard Matter onboarding in the UI: parse the manual code or QR payload, match the discriminator, and commission over the local network.

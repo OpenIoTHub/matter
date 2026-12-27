@@ -34,6 +34,140 @@ abstract final class IdentifyControl {
   }
 }
 
+/// Scenes Management 簇（0x0062）：场景存储与调用。
+abstract final class ScenesControl {
+  static const int attributeSceneTableSize = 0x0001;
+
+  static const int commandStoreScene = 0x04;
+  static const int commandRecallScene = 0x05;
+  static const int commandRemoveScene = 0x02;
+
+  static TlvElement sceneFields(
+    int groupId,
+    int sceneId, {
+    int? transitionTimeMs,
+  }) => TlvElement.struct([
+    TlvElement.uint(groupId, tag: 0),
+    TlvElement.uint(sceneId, tag: 1),
+    if (transitionTimeMs != null) TlvElement.uint(transitionTimeMs, tag: 2),
+  ]);
+
+  static Future<void> recallScene(
+    MatterEndpointApi endpoint, {
+    required int groupId,
+    required int sceneId,
+    int? transitionTimeMs,
+  }) => endpoint.invoke(
+    ClusterId.scenesManagement,
+    commandRecallScene,
+    fields: sceneFields(groupId, sceneId, transitionTimeMs: transitionTimeMs),
+  );
+
+  static Future<void> storeScene(
+    MatterEndpointApi endpoint, {
+    required int groupId,
+    required int sceneId,
+  }) => endpoint.invoke(
+    ClusterId.scenesManagement,
+    commandStoreScene,
+    fields: sceneFields(groupId, sceneId),
+  );
+
+  static Future<void> removeScene(
+    MatterEndpointApi endpoint, {
+    required int groupId,
+    required int sceneId,
+  }) => endpoint.invoke(
+    ClusterId.scenesManagement,
+    commandRemoveScene,
+    fields: sceneFields(groupId, sceneId),
+  );
+}
+
+/// Thermostat User Interface Configuration 簇（0x0204）：温控器单位显示与童锁。
+abstract final class ThermostatUiControl {
+  static const int attributeTemperatureDisplayMode = 0x0000;
+  static const int attributeKeypadLockout = 0x0001;
+
+  static const int displayCelsius = 0;
+  static const int displayFahrenheit = 1;
+
+  static const int lockoutNone = 0;
+  static const int lockoutLevel1 = 1;
+
+  static int? displayMode(MatterEndpointApi endpoint) => endpoint.intAttribute(
+    ClusterId.thermostatUserInterfaceConfiguration,
+    attributeTemperatureDisplayMode,
+  );
+
+  static int? keypadLockout(MatterEndpointApi endpoint) =>
+      endpoint.intAttribute(
+        ClusterId.thermostatUserInterfaceConfiguration,
+        attributeKeypadLockout,
+      );
+
+  static Future<void> setDisplayMode(
+    MatterEndpointApi endpoint,
+    int mode,
+  ) async {
+    await endpoint.write(
+      ClusterId.thermostatUserInterfaceConfiguration,
+      attributeTemperatureDisplayMode,
+      TlvElement.uint(mode),
+    );
+    await endpoint.read(
+      ClusterId.thermostatUserInterfaceConfiguration,
+      attributeTemperatureDisplayMode,
+    );
+  }
+
+  static Future<void> setKeypadLockout(
+    MatterEndpointApi endpoint,
+    int lockout,
+  ) async {
+    await endpoint.write(
+      ClusterId.thermostatUserInterfaceConfiguration,
+      attributeKeypadLockout,
+      TlvElement.uint(lockout),
+    );
+    await endpoint.read(
+      ClusterId.thermostatUserInterfaceConfiguration,
+      attributeKeypadLockout,
+    );
+  }
+}
+
+/// Ambient Context Sensing 簇（0x0431）：环境活动与目标识别感知。
+abstract final class AmbientContextReadings {
+  static const int attributeHumanActivityDetected = 0x0000;
+  static const int attributeObjectIdentified = 0x0001;
+  static const int attributeAudioContextDetected = 0x0002;
+  static const int attributeObjectCount = 0x0007;
+
+  static bool? humanActivityDetected(MatterEndpointApi endpoint) =>
+      endpoint.boolAttribute(
+        ClusterId.ambientContextSensing,
+        attributeHumanActivityDetected,
+      );
+
+  static bool? objectIdentified(MatterEndpointApi endpoint) =>
+      endpoint.boolAttribute(
+        ClusterId.ambientContextSensing,
+        attributeObjectIdentified,
+      );
+
+  static bool? audioContextDetected(MatterEndpointApi endpoint) =>
+      endpoint.boolAttribute(
+        ClusterId.ambientContextSensing,
+        attributeAudioContextDetected,
+      );
+
+  static int? objectCount(MatterEndpointApi endpoint) => endpoint.intAttribute(
+    ClusterId.ambientContextSensing,
+    attributeObjectCount,
+  );
+}
+
 /// Power Source 簇（0x002F）：电池电量与充电状态。
 abstract final class PowerSourceReadings {
   static const int attributeStatus = 0x0000;
@@ -1504,6 +1638,14 @@ abstract final class MicrowaveControl {
     const TlvElement.boolean(true, tag: 4),
   ]);
 
+  /// `SetCookingParameters`（瓦数模式）：时间（标签 1）、瓦数下标（标签 3）、设完就启动（标签 4）。
+  static TlvElement startWattFields(int seconds, int wattIndex) =>
+      TlvElement.struct([
+        TlvElement.uint(seconds.clamp(0, 0xffffffff), tag: 1),
+        TlvElement.uint(wattIndex.clamp(0, 255), tag: 3),
+        const TlvElement.boolean(true, tag: 4),
+      ]);
+
   static TlvElement addMoreTimeFields(int seconds) => TlvElement.struct([
     TlvElement.uint(seconds.clamp(1, 0xffffffff), tag: 0),
   ]);
@@ -1523,6 +1665,29 @@ abstract final class MicrowaveControl {
       endpoint,
       ClusterId.microwaveOvenControl,
       attributePowerSetting,
+    );
+    await _readQuiet(
+      endpoint,
+      ClusterId.operationalState,
+      ApplianceControl.attributeOperationalState,
+    );
+  }
+
+  static Future<void> startWithWattIndex(
+    MatterEndpointApi endpoint, {
+    required int seconds,
+    required int wattIndex,
+  }) async {
+    await endpoint.invoke(
+      ClusterId.microwaveOvenControl,
+      commandSetCookingParameters,
+      fields: startWattFields(seconds, wattIndex),
+    );
+    await endpoint.read(ClusterId.microwaveOvenControl, attributeCookTime);
+    await _readQuiet(
+      endpoint,
+      ClusterId.microwaveOvenControl,
+      attributeSelectedWattIndex,
     );
     await _readQuiet(
       endpoint,

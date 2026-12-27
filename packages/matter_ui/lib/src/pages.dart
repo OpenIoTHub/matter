@@ -517,9 +517,17 @@ class _MatterNodePageState extends State<MatterNodePage> {
             ),
           ],
           if (endpoints.isEmpty)
-            const Padding(
-              padding: EdgeInsets.all(32),
-              child: Center(child: CircularProgressIndicator()),
+            Padding(
+              padding: const EdgeInsets.all(32),
+              child: Center(
+                child: _node.state == MatterNodeState.disconnected
+                    ? FilledButton.icon(
+                        onPressed: _endpoints.reconnect,
+                        icon: const Icon(Icons.refresh),
+                        label: Text(text.reconnect),
+                      )
+                    : const CircularProgressIndicator(),
+              ),
             ),
           for (final info in endpoints) ...[
             const SizedBox(height: 12),

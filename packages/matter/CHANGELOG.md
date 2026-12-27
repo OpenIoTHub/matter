@@ -1,3 +1,10 @@
+## 2.1.0
+
+- Complete Matter 1.0–1.5 `ClusterId` (141 clusters) and `DeviceTypeId` (89 device types) coverage.
+- Add full device protocol controls: `IdentifyControl`, `ScenesControl`, `PowerSourceReadings`, `BooleanStateConfigurationControl`, `ColorHueSaturationControl`, `ThermostatUiControl`, `AmbientContextReadings`, `ModeBaseControl`, `ResourceMonitoringControl`, `AlarmControl`, `LaundryWasherControlsControl`, `LaundryDryerControlsControl`, `OvenCavityControl`, `ServiceAreaControl`, `ActionsControl`, `WaterHeaterControl`, `DeviceEnergyManagementControl`, `ElectricalGridControl`, `CommodityMeteringReadings`, `EnergyPreferenceControl`, `CommodityTariffReadings`, `MediaPlaybackControl`, `KeypadInputControl`, `MediaInputControl`, `AudioOutputControl`, `ChannelControl`, `TargetNavigatorControl`, `ApplicationBasicReadings`, `ContentLauncherControl`, `LowPowerControl`, `WakeOnLanReadings`, `CameraStreamControl`, `CameraPtzControl`, `ZoneManagementControl`, and `NetworkManagementReadings`.
+- Extend existing controls with all 10 concentration sensors, DoorLock unbolt & door state, WindowCovering tilt, Fan airflow/rocking, Cabinet temperature levels, Microwave watts & add-more-time, Chime sounds, Meter amps/frequency/exported energy, and EVSE user max current.
+- Add `list`, `inspect`, `invoke`, and `remove` commands to the `matter` CLI.
+
 ## 2.0.4
 
 - Share a fabric and its devices with another controller. The file carries the shared root key, and the importer joins as its own controller.
