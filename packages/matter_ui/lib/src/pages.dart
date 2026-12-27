@@ -1,12 +1,14 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:matter/controls.dart';
 import 'package:matter/matter.dart';
 
 import 'commissioning.dart';
 import 'device_actions.dart';
 import 'panels.dart';
 import 'text.dart';
+import 'widgets.dart';
 
 /// Saved devices, plus a way to commission another one on [controller].
 class MatterHomePage extends StatelessWidget {
@@ -521,24 +523,47 @@ class _MatterNodePageState extends State<MatterNodePage> {
             ),
           for (final info in endpoints) ...[
             const SizedBox(height: 12),
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      _endpoints.endpoint(info).name.isEmpty
-                          ? (DeviceTypeId.name(info.primaryDeviceType!) ??
-                                '${info.id}')
-                          : _endpoints.endpoint(info).name,
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
-                    matterEndpointPanel(context, _endpoints.endpoint(info)),
-                  ],
+            () {
+              final ep = _endpoints.endpoint(info);
+              return Card(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              ep.name.isEmpty
+                                  ? (DeviceTypeId.name(
+                                          info.primaryDeviceType!,
+                                        ) ??
+                                        '${info.id}')
+                                  : ep.name,
+                              style: Theme.of(context).textTheme.titleMedium,
+                            ),
+                          ),
+                          if (ep.hasCluster(ClusterId.identify))
+                            IconButton(
+                              tooltip: text.identify,
+                              visualDensity: VisualDensity.compact,
+                              onPressed: ep.online
+                                  ? () => runMatterAction(
+                                      context,
+                                      () => IdentifyControl.identify(ep),
+                                    )
+                                  : null,
+                              icon: const Icon(Icons.flare_outlined, size: 20),
+                            ),
+                        ],
+                      ),
+                      matterEndpointPanel(context, ep),
+                    ],
+                  ),
                 ),
-              ),
-            ),
+              );
+            }(),
           ],
         ],
       ),

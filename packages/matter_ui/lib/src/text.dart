@@ -96,6 +96,98 @@ class MatterUiText {
     this.stageCredentials = 'Operational credentials',
     this.stageLocate = 'Find on the network',
     this.stageComplete = 'Complete commissioning',
+    this.hue = 'Hue',
+    this.saturation = 'Saturation',
+    this.tilt = 'Tilt',
+    this.volume = 'Volume',
+    this.rain = 'Rain',
+    this.freeze = 'Freeze',
+    this.normal = 'Normal',
+    this.warning = 'Warning',
+    this.critical = 'Critical',
+    this.smoke = 'Smoke',
+    this.carbonMonoxide = 'Carbon monoxide',
+    this.battery = 'Battery',
+    this.selfTest = 'Self test',
+    this.testing = 'Testing',
+    this.fault = 'Fault',
+    this.endOfService = 'End of service',
+    this.stopped = 'Stopped',
+    this.running = 'Running',
+    this.paused = 'Paused',
+    this.error = 'Error',
+    this.seekingCharger = 'Returning to dock',
+    this.charging = 'Charging',
+    this.docked = 'Docked',
+    this.transitioning = 'Moving',
+    this.speed = 'Speed',
+    this.minimum = 'Minimum',
+    this.maximum = 'Maximum',
+    this.local = 'Local',
+    this.power = 'Power',
+    this.cookTime = 'Cook time',
+    this.addTime = '+30s',
+    this.sound = 'Sound',
+    this.notPluggedIn = 'Not plugged in',
+    this.pluggedIn = 'Plugged in',
+    this.discharging = 'Discharging',
+    this.sessionEnergy = 'Session energy',
+    this.maxCurrent = 'Max current',
+    this.voltage = 'Voltage',
+    this.current = 'Current',
+    this.frequency = 'Frequency',
+    this.energyImported = 'Energy imported',
+    this.energyExported = 'Energy exported',
+    this.serialNumber = 'Serial number',
+    this.pointOfDelivery = 'Point of delivery',
+    this.meterType = 'Meter type',
+    this.price = 'Price',
+    this.boost = 'Boost',
+    this.cancelBoost = 'Cancel boost',
+    this.tank = 'Tank',
+    this.filter = 'Filter',
+    this.resetFilter = 'Reset filter',
+    this.spinSpeed = 'Spin speed',
+    this.rinse = 'Rinse',
+    this.dryness = 'Dryness',
+    this.areas = 'Areas',
+    this.identify = 'Identify',
+    this.unbolt = 'Unbolt',
+    this.door = 'Door',
+    this.airflow = 'Airflow',
+    this.forward = 'Forward',
+    this.reverse = 'Reverse',
+    this.playback = 'Playback',
+    this.playing = 'Playing',
+    this.buffering = 'Buffering',
+    this.input = 'Input',
+    this.audioOutput = 'Audio output',
+    this.channel = 'Channel',
+    this.sleep = 'Sleep',
+    this.privacy = 'Privacy',
+    this.livestreamPrivacy = 'Livestream privacy',
+    this.nightVision = 'Night vision',
+    this.hdr = 'HDR',
+    this.statusLight = 'Status light',
+    this.speakerMute = 'Mute speaker',
+    this.micMute = 'Mute microphone',
+    this.flipHorizontal = 'Flip horizontal',
+    this.flipVertical = 'Flip vertical',
+    this.pan = 'Pan',
+    this.zoom = 'Zoom',
+    this.presets = 'Presets',
+    this.good = 'Good',
+    this.fair = 'Fair',
+    this.moderate = 'Moderate',
+    this.poor = 'Poor',
+    this.veryPoor = 'Very poor',
+    this.extremelyPoor = 'Extremely poor',
+    this.unknown = 'Unknown',
+    this.alarm = 'Alarm',
+    this.resetAlarm = 'Reset alarm',
+    this.network = 'Network',
+    this.actions = 'Actions',
+    this.close = 'Close',
   });
 
   /// Chinese labels for the same controls.
@@ -184,6 +276,98 @@ class MatterUiText {
     stageCredentials: '安装运营证书',
     stageLocate: '在网络上查找设备',
     stageComplete: '完成配网',
+    hue: '色相',
+    saturation: '饱和度',
+    tilt: '翻转',
+    volume: '音量',
+    rain: '下雨',
+    freeze: '结冰',
+    normal: '正常',
+    warning: '预警',
+    critical: '严重',
+    smoke: '烟雾',
+    carbonMonoxide: '一氧化碳',
+    battery: '电量',
+    selfTest: '自检',
+    testing: '自检中',
+    fault: '故障',
+    endOfService: '寿命到期',
+    stopped: '已停止',
+    running: '运行中',
+    paused: '已暂停',
+    error: '错误',
+    seekingCharger: '回充中',
+    charging: '充电中',
+    docked: '已在充电座',
+    transitioning: '动作中',
+    speed: '转速',
+    minimum: '最小',
+    maximum: '最大',
+    local: '本地',
+    power: '功率',
+    cookTime: '烹饪时间',
+    addTime: '+30秒',
+    sound: '铃声',
+    notPluggedIn: '未插枪',
+    pluggedIn: '已插枪',
+    discharging: '放电中',
+    sessionEnergy: '本次充电',
+    maxCurrent: '最大电流',
+    voltage: '电压',
+    current: '电流',
+    frequency: '频率',
+    energyImported: '累计用电',
+    energyExported: '累计发电',
+    serialNumber: '序列号',
+    pointOfDelivery: '计量点',
+    meterType: '表计类型',
+    price: '价格',
+    boost: '速热',
+    cancelBoost: '取消速热',
+    tank: '热水余量',
+    filter: '滤网',
+    resetFilter: '重置滤网',
+    spinSpeed: '脱水转速',
+    rinse: '漂洗',
+    dryness: '烘干程度',
+    areas: '区域',
+    identify: '识别设备',
+    unbolt: '弹出锁舌',
+    door: '门状态',
+    airflow: '风向',
+    forward: '正向',
+    reverse: '反向',
+    playback: '播放',
+    playing: '播放中',
+    buffering: '缓冲中',
+    input: '输入源',
+    audioOutput: '音频输出',
+    channel: '频道',
+    sleep: '休眠',
+    privacy: '隐私模式',
+    livestreamPrivacy: '直播隐私',
+    nightVision: '夜视',
+    hdr: 'HDR',
+    statusLight: '状态灯',
+    speakerMute: '扬声器静音',
+    micMute: '麦克风静音',
+    flipHorizontal: '水平翻转',
+    flipVertical: '垂直翻转',
+    pan: '水平云台',
+    zoom: '变焦',
+    presets: '预置位',
+    good: '优',
+    fair: '良',
+    moderate: '中等',
+    poor: '差',
+    veryPoor: '很差',
+    extremelyPoor: '极差',
+    unknown: '未知',
+    alarm: '报警',
+    resetAlarm: '复位报警',
+    network: '网络',
+    actions: '快捷动作',
+    close: '关闭',
   );
 
   /// Spanish labels.
@@ -3838,6 +4022,98 @@ class MatterUiText {
   final String stageCredentials;
   final String stageLocate;
   final String stageComplete;
+  final String hue;
+  final String saturation;
+  final String tilt;
+  final String volume;
+  final String rain;
+  final String freeze;
+  final String normal;
+  final String warning;
+  final String critical;
+  final String smoke;
+  final String carbonMonoxide;
+  final String battery;
+  final String selfTest;
+  final String testing;
+  final String fault;
+  final String endOfService;
+  final String stopped;
+  final String running;
+  final String paused;
+  final String error;
+  final String seekingCharger;
+  final String charging;
+  final String docked;
+  final String transitioning;
+  final String speed;
+  final String minimum;
+  final String maximum;
+  final String local;
+  final String power;
+  final String cookTime;
+  final String addTime;
+  final String sound;
+  final String notPluggedIn;
+  final String pluggedIn;
+  final String discharging;
+  final String sessionEnergy;
+  final String maxCurrent;
+  final String voltage;
+  final String current;
+  final String frequency;
+  final String energyImported;
+  final String energyExported;
+  final String serialNumber;
+  final String pointOfDelivery;
+  final String meterType;
+  final String price;
+  final String boost;
+  final String cancelBoost;
+  final String tank;
+  final String filter;
+  final String resetFilter;
+  final String spinSpeed;
+  final String rinse;
+  final String dryness;
+  final String areas;
+  final String identify;
+  final String unbolt;
+  final String door;
+  final String airflow;
+  final String forward;
+  final String reverse;
+  final String playback;
+  final String playing;
+  final String buffering;
+  final String input;
+  final String audioOutput;
+  final String channel;
+  final String sleep;
+  final String privacy;
+  final String livestreamPrivacy;
+  final String nightVision;
+  final String hdr;
+  final String statusLight;
+  final String speakerMute;
+  final String micMute;
+  final String flipHorizontal;
+  final String flipVertical;
+  final String pan;
+  final String zoom;
+  final String presets;
+  final String good;
+  final String fair;
+  final String moderate;
+  final String poor;
+  final String veryPoor;
+  final String extremelyPoor;
+  final String unknown;
+  final String alarm;
+  final String resetAlarm;
+  final String network;
+  final String actions;
+  final String close;
 
   /// Label for one step of standard commissioning.
   String stageLabel(CommissioningStage stage) => switch (stage) {

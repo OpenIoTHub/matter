@@ -2,8 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:matter/controls.dart';
 import 'package:matter/matter.dart';
 
+import 'panels_extra.dart';
 import 'text.dart';
 import 'widgets.dart';
+
+export 'panels_extra.dart';
 
 /// The panel for [endpoint], chosen from its primary device type.
 Widget matterEndpointPanel(BuildContext context, MatterEndpointApi endpoint) {
@@ -21,7 +24,10 @@ Widget matterEndpointPanel(BuildContext context, MatterEndpointApi endpoint) {
     DeviceTypeId.onOffLight ||
     DeviceTypeId.onOffPlugInUnit ||
     DeviceTypeId.mountedOnOffControl ||
-    DeviceTypeId.cooktop => MatterOnOffPanel(endpoint: endpoint),
+    DeviceTypeId.cooktop => MatterOnOffDevicePanel(
+      endpoint: endpoint,
+      text: text,
+    ),
     DeviceTypeId.doorLock => MatterLockPanel(endpoint: endpoint, text: text),
     DeviceTypeId.windowCovering => MatterCoveringPanel(
       endpoint: endpoint,
@@ -29,7 +35,8 @@ Widget matterEndpointPanel(BuildContext context, MatterEndpointApi endpoint) {
     ),
     DeviceTypeId.thermostat ||
     DeviceTypeId.roomAirConditioner ||
-    DeviceTypeId.waterHeater => MatterThermostatPanel(
+    DeviceTypeId.waterHeater ||
+    DeviceTypeId.heatPump => MatterThermostatPanel(
       endpoint: endpoint,
       text: text,
     ),
@@ -54,68 +61,48 @@ Widget matterEndpointPanel(BuildContext context, MatterEndpointApi endpoint) {
       endpoint: endpoint,
       text: text,
     ),
-    DeviceTypeId.roboticVacuumCleaner => MatterCommandPanel(
-      endpoint: endpoint,
-      text: text,
-      readState: VacuumControl.state,
-      actions: [
-        (
-          text.pause,
-          () => VacuumControl.invoke(endpoint, VacuumControl.commandPause),
-        ),
-        (
-          text.resume,
-          () => VacuumControl.invoke(endpoint, VacuumControl.commandResume),
-        ),
-        (
-          text.goHome,
-          () => VacuumControl.invoke(endpoint, VacuumControl.commandGoHome),
-        ),
-      ],
-    ),
-    DeviceTypeId.waterValve => MatterValvePanel(endpoint: endpoint, text: text),
-    DeviceTypeId.pump => _withOnOff(endpoint, text),
-    DeviceTypeId.temperatureControlledCabinet => MatterCabinetPanel(
+    DeviceTypeId.smokeCoAlarm => MatterSmokeAlarmPanel(
       endpoint: endpoint,
       text: text,
     ),
+    DeviceTypeId.genericSwitch ||
+    DeviceTypeId.onOffLightSwitch ||
+    DeviceTypeId.dimmerSwitch ||
+    DeviceTypeId.colorDimmerSwitch ||
+    DeviceTypeId.onOffSensor ||
+    DeviceTypeId.doorbell => MatterSwitchPanel(endpoint: endpoint, text: text),
+    DeviceTypeId.roboticVacuumCleaner => MatterVacuumPanel(
+      endpoint: endpoint,
+      text: text,
+    ),
+    DeviceTypeId.waterValve || DeviceTypeId.irrigationSystem =>
+      MatterValvePanel(endpoint: endpoint, text: text),
+    DeviceTypeId.pump => MatterPumpPanel(endpoint: endpoint, text: text),
+    DeviceTypeId.refrigerator || DeviceTypeId.temperatureControlledCabinet =>
+      MatterCabinetPanel(endpoint: endpoint, text: text),
     DeviceTypeId.dishwasher ||
     DeviceTypeId.laundryWasher ||
-    DeviceTypeId.laundryDryer => MatterCommandPanel(
+    DeviceTypeId.laundryDryer ||
+    DeviceTypeId.oven ||
+    DeviceTypeId.cookSurface => MatterAppliancePanel(
       endpoint: endpoint,
       text: text,
-      readState: ApplianceControl.state,
-      actions: [
-        (
-          text.start,
-          () =>
-              ApplianceControl.invoke(endpoint, ApplianceControl.commandStart),
-        ),
-        (
-          text.pause,
-          () =>
-              ApplianceControl.invoke(endpoint, ApplianceControl.commandPause),
-        ),
-        (
-          text.resume,
-          () =>
-              ApplianceControl.invoke(endpoint, ApplianceControl.commandResume),
-        ),
-        (
-          text.stop,
-          () => ApplianceControl.invoke(endpoint, ApplianceControl.commandStop),
-        ),
-      ],
     ),
     DeviceTypeId.microwaveOven => MatterMicrowavePanel(
       endpoint: endpoint,
       text: text,
     ),
-    DeviceTypeId.speaker ||
-    DeviceTypeId.chime ||
-    DeviceTypeId.doorbell => MatterChimePanel(endpoint: endpoint, text: text),
+    DeviceTypeId.speaker => MatterSpeakerPanel(endpoint: endpoint, text: text),
+    DeviceTypeId.chime => MatterChimePanel(endpoint: endpoint, text: text),
     DeviceTypeId.modeSelect => MatterModePanel(endpoint: endpoint, text: text),
     DeviceTypeId.energyEvse => MatterEvsePanel(endpoint: endpoint, text: text),
+    DeviceTypeId.deviceEnergyManagement ||
+    DeviceTypeId.solarPower ||
+    DeviceTypeId.batteryStorage ||
+    DeviceTypeId.electricalSensor => MatterEnergyPanel(
+      endpoint: endpoint,
+      text: text,
+    ),
     DeviceTypeId.closure => MatterClosurePanel(endpoint: endpoint, text: text),
     DeviceTypeId.closurePanel => MatterDimensionPanel(
       endpoint: endpoint,
@@ -131,18 +118,71 @@ Widget matterEndpointPanel(BuildContext context, MatterEndpointApi endpoint) {
       endpoint: endpoint,
       text: text,
     ),
+    DeviceTypeId.basicVideoPlayer ||
+    DeviceTypeId.castingVideoPlayer ||
+    DeviceTypeId.contentApp => MatterMediaPanel(endpoint: endpoint, text: text),
+    DeviceTypeId.camera ||
+    DeviceTypeId.videoDoorbell ||
+    DeviceTypeId.audioDoorbell ||
+    DeviceTypeId.floodlightCamera ||
+    DeviceTypeId.snapshotCamera ||
+    DeviceTypeId.intercom => MatterCameraPanel(endpoint: endpoint, text: text),
+    DeviceTypeId.networkInfrastructureManager ||
+    DeviceTypeId.threadBorderRouter => MatterNetworkPanel(
+      endpoint: endpoint,
+      text: text,
+    ),
     _ => MatterGenericPanel(endpoint: endpoint, text: text),
   };
 }
 
-Widget _withOnOff(MatterEndpointApi endpoint, MatterUiText text) {
-  return Column(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      if (endpoint.hasCluster(ClusterId.onOff))
-        MatterOnOffPanel(endpoint: endpoint),
-    ],
-  );
+/// On/Off light, smart plug, mounted switch, or cooktop — with optional power meter.
+class MatterOnOffDevicePanel extends StatelessWidget {
+  const MatterOnOffDevicePanel({
+    super.key,
+    required this.endpoint,
+    required this.text,
+  });
+
+  final MatterEndpointApi endpoint;
+  final MatterUiText text;
+
+  @override
+  Widget build(BuildContext context) {
+    return MatterListen(
+      endpoint: endpoint,
+      builder: (context) {
+        final watts = endpoint.hasCluster(ClusterId.electricalPowerMeasurement)
+            ? MeterReadings.watts(endpoint)
+            : null;
+        final imported =
+            endpoint.hasCluster(ClusterId.electricalEnergyMeasurement)
+            ? MeterReadings.importedWattHours(endpoint)
+            : null;
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (endpoint.hasCluster(ClusterId.onOff))
+              MatterOnOffPanel(endpoint: endpoint),
+            if (watts != null)
+              MatterMetric(
+                label: text.power,
+                value: watts.toStringAsFixed(1),
+                unit: 'W',
+              ),
+            if (imported != null)
+              MatterMetric(
+                label: text.energyImported,
+                value: imported.toStringAsFixed(0),
+                unit: 'Wh',
+              ),
+            MatterBatterySection(endpoint: endpoint, text: text),
+          ],
+        );
+      },
+    );
+  }
 }
 
 class MatterLightPanel extends StatelessWidget {
@@ -166,6 +206,17 @@ class MatterLightPanel extends StatelessWidget {
             ? ColorTemperatureControl.range(endpoint)
             : null;
         final mireds = ColorTemperatureControl.mireds(endpoint);
+        final colorSupported = ColorHueSaturationControl.supported(endpoint);
+        final hue = ColorHueSaturationControl.hue(endpoint);
+        final sat = ColorHueSaturationControl.saturation(endpoint);
+        final previewColor = colorSupported
+            ? HSVColor.fromAHSV(
+                1,
+                ColorHueSaturationControl.hueDegrees(hue ?? 0).toDouble(),
+                (sat ?? 254).clamp(0, 254) / 254.0,
+                1,
+              ).toColor()
+            : null;
         return Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -200,6 +251,69 @@ class MatterLightPanel extends StatelessWidget {
                 onCommit: (value) =>
                     ColorTemperatureControl.moveTo(endpoint, value),
               ),
+            if (colorSupported) ...[
+              MatterCommandSlider(
+                icon: Icons.palette_outlined,
+                label: text.hue,
+                min: 0,
+                max: 254,
+                value: hue,
+                enabled: matterAdjustable(
+                  endpoint,
+                  valueKnown: hue != null,
+                  active: true,
+                ),
+                display: (value) =>
+                    '${ColorHueSaturationControl.hueDegrees(value)}°',
+                onCommit: (value) =>
+                    ColorHueSaturationControl.moveToHueAndSaturation(
+                      endpoint,
+                      hue: value,
+                      saturation: sat ?? 254,
+                    ),
+              ),
+              Row(
+                children: [
+                  if (previewColor != null)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: Container(
+                        width: 24,
+                        height: 24,
+                        decoration: BoxDecoration(
+                          color: previewColor,
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: Theme.of(context).colorScheme.outline,
+                          ),
+                        ),
+                      ),
+                    ),
+                  Expanded(
+                    child: MatterCommandSlider(
+                      icon: Icons.opacity_outlined,
+                      label: text.saturation,
+                      min: 0,
+                      max: 254,
+                      value: sat,
+                      enabled: matterAdjustable(
+                        endpoint,
+                        valueKnown: sat != null,
+                        active: true,
+                      ),
+                      display: (value) =>
+                          '${ColorHueSaturationControl.saturationPercent(value)}%',
+                      onCommit: (value) =>
+                          ColorHueSaturationControl.moveToHueAndSaturation(
+                            endpoint,
+                            hue: hue ?? 0,
+                            saturation: value,
+                          ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
           ],
         );
       },
@@ -217,6 +331,26 @@ class MatterSensorPanel extends StatelessWidget {
   final MatterEndpointApi endpoint;
   final MatterUiText text;
 
+  String _airQualityLabel(int? value) => switch (value) {
+    0 => text.unknown,
+    1 => text.good,
+    2 => text.fair,
+    3 => text.moderate,
+    4 => text.poor,
+    5 => text.veryPoor,
+    6 => text.extremelyPoor,
+    _ => '—',
+  };
+
+  String _levelLabel(int? level) => switch (level) {
+    0 => text.unknown,
+    1 => text.low,
+    2 => text.medium,
+    3 => text.high,
+    4 => text.critical,
+    _ => '—',
+  };
+
   @override
   Widget build(BuildContext context) {
     return MatterListen(
@@ -224,10 +358,21 @@ class MatterSensorPanel extends StatelessWidget {
       builder: (context) {
         String flag(bool? value, String yes, String no) =>
             value == null ? '—' : (value ? yes : no);
-        final leak =
-            endpoint.primaryDeviceType == DeviceTypeId.waterLeakDetector;
+        final type = endpoint.primaryDeviceType;
+        final (boolLabel, trueLabel, falseLabel) = switch (type) {
+          DeviceTypeId.waterLeakDetector => (text.leak, text.leak, text.dry),
+          DeviceTypeId.rainSensor => (text.rain, text.rain, text.dry),
+          DeviceTypeId.waterFreezeDetector => (
+            text.freeze,
+            text.freeze,
+            text.normal,
+          ),
+          // Matter BooleanState for ContactSensor: true = closed/contact, false = open.
+          _ => (text.contact, text.closed, text.open),
+        };
         return Column(
           mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             if (endpoint.hasCluster(ClusterId.temperatureMeasurement))
               MatterMetric(
@@ -271,15 +416,46 @@ class MatterSensorPanel extends StatelessWidget {
             if (endpoint.hasCluster(ClusterId.airQuality))
               MatterMetric(
                 label: text.airQuality,
-                value: '${MatterMeasurements.airQuality(endpoint) ?? '—'}',
+                value: _airQualityLabel(
+                  MatterMeasurements.airQuality(endpoint),
+                ),
               ),
+            for (final spec in MatterMeasurements.concentrationClusters)
+              if (endpoint.hasCluster(spec.cluster))
+                () {
+                  final measured = MatterMeasurements.concentration(
+                    endpoint,
+                    spec.cluster,
+                  );
+                  if (measured != null) {
+                    final unit =
+                        MatterMeasurements.concentrationUnit(
+                          endpoint,
+                          spec.cluster,
+                        ) ??
+                        spec.defaultUnit;
+                    return MatterMetric(
+                      label: spec.label,
+                      value: matterReading(measured),
+                      unit: unit,
+                    );
+                  }
+                  final level = MatterMeasurements.concentrationLevel(
+                    endpoint,
+                    spec.cluster,
+                  );
+                  return MatterMetric(
+                    label: spec.label,
+                    value: _levelLabel(level),
+                  );
+                }(),
             if (endpoint.hasCluster(ClusterId.booleanState))
               MatterMetric(
-                label: leak ? text.leak : text.contact,
+                label: boolLabel,
                 value: flag(
                   MatterMeasurements.contact(endpoint),
-                  leak ? text.leak : text.open,
-                  leak ? text.dry : text.closed,
+                  trueLabel,
+                  falseLabel,
                 ),
               ),
             if (endpoint.hasCluster(ClusterId.occupancySensing))
@@ -297,6 +473,7 @@ class MatterSensorPanel extends StatelessWidget {
                 value: '${MatterMeasurements.soilMoisture(endpoint) ?? '—'}',
                 unit: '%',
               ),
+            MatterBatterySection(endpoint: endpoint, text: text),
           ],
         );
       },
@@ -314,12 +491,22 @@ class MatterLockPanel extends StatelessWidget {
   final MatterEndpointApi endpoint;
   final MatterUiText text;
 
+  String? _doorLabel(int? state) => switch (state) {
+    DoorLockControl.doorOpen => text.open,
+    DoorLockControl.doorClosed => text.closed,
+    DoorLockControl.doorJammed => text.fault,
+    DoorLockControl.doorForcedOpen => text.warning,
+    DoorLockControl.doorAjar => text.open,
+    _ => null,
+  };
+
   @override
   Widget build(BuildContext context) {
     return MatterListen(
       endpoint: endpoint,
       builder: (context) {
         final state = DoorLockControl.lockState(endpoint);
+        final door = _doorLabel(DoorLockControl.doorState(endpoint));
         final enabled =
             endpoint.online &&
             state != null &&
@@ -328,16 +515,23 @@ class MatterLockPanel extends StatelessWidget {
           DoorLockControl.stateLocked => text.locked,
           DoorLockControl.stateUnlocked ||
           DoorLockControl.stateUnlatched => text.unlocked,
+          DoorLockControl.stateNotFullyLocked => text.warning,
           _ => '—',
         };
         return Column(
           mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             ListTile(
               contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.lock_outline),
+              leading: Icon(
+                state == DoorLockControl.stateLocked
+                    ? Icons.lock_outline
+                    : Icons.lock_open_outlined,
+              ),
               title: Text(label),
             ),
+            if (door != null) MatterMetric(label: text.door, value: door),
             Row(
               children: [
                 Expanded(
@@ -363,8 +557,23 @@ class MatterLockPanel extends StatelessWidget {
                     child: Text(text.unlock),
                   ),
                 ),
+                if (DoorLockControl.unboltSupported(endpoint)) ...[
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: FilledButton.tonal(
+                      onPressed: enabled
+                          ? () => runMatterAction(
+                              context,
+                              () => DoorLockControl.unbolt(endpoint),
+                            )
+                          : null,
+                      child: Text(text.unbolt),
+                    ),
+                  ),
+                ],
               ],
             ),
+            MatterBatterySection(endpoint: endpoint, text: text),
           ],
         );
       },
@@ -388,27 +597,45 @@ class MatterCoveringPanel extends StatelessWidget {
       endpoint: endpoint,
       builder: (context) {
         final position = WindowCoveringControl.openPercent(endpoint);
+        final tiltSupported = WindowCoveringControl.tiltSupported(endpoint);
+        final tilt = WindowCoveringControl.tiltOpenPercent(endpoint);
         return Column(
           mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             MatterActionRow(
+              enabled: endpoint.online,
               actions: [
                 (text.open, () => WindowCoveringControl.open(endpoint)),
                 (text.stop, () => WindowCoveringControl.stop(endpoint)),
-                (text.closed, () => WindowCoveringControl.close(endpoint)),
+                (text.close, () => WindowCoveringControl.close(endpoint)),
               ],
             ),
-            MatterCommandSlider(
-              icon: Icons.blinds,
-              label: text.position,
-              min: 0,
-              max: 100,
-              value: position,
-              enabled: endpoint.online,
-              display: (value) => '$value%',
-              onCommit: (value) =>
-                  WindowCoveringControl.moveTo(endpoint, value),
-            ),
+            if (WindowCoveringControl.liftSupported(endpoint))
+              MatterCommandSlider(
+                icon: Icons.blinds,
+                label: text.position,
+                min: 0,
+                max: 100,
+                value: position,
+                enabled: endpoint.online,
+                display: (value) => '$value%',
+                onCommit: (value) =>
+                    WindowCoveringControl.moveTo(endpoint, value),
+              ),
+            if (tiltSupported)
+              MatterCommandSlider(
+                icon: Icons.view_headline_outlined,
+                label: text.tilt,
+                min: 0,
+                max: 100,
+                value: tilt,
+                enabled: endpoint.online,
+                display: (value) => '$value%',
+                onCommit: (value) =>
+                    WindowCoveringControl.moveTiltTo(endpoint, value),
+              ),
+            MatterBatterySection(endpoint: endpoint, text: text),
           ],
         );
       },
@@ -431,99 +658,225 @@ class MatterThermostatPanel extends StatelessWidget {
     return MatterListen(
       endpoint: endpoint,
       builder: (context) {
-        final room = ThermostatControl.localTemperature(endpoint);
-        final mode = ThermostatControl.systemMode(endpoint);
-        final heat = ThermostatControl.range(endpoint, heating: true);
-        final cool = ThermostatControl.range(endpoint, heating: false);
+        final hasThermostat = endpoint.hasCluster(ClusterId.thermostat);
+        final room = hasThermostat
+            ? ThermostatControl.localTemperature(endpoint)
+            : null;
+        final mode = hasThermostat
+            ? ThermostatControl.systemMode(endpoint)
+            : null;
+        final heat = hasThermostat
+            ? ThermostatControl.range(endpoint, heating: true)
+            : (ThermostatControl.defaultMin, ThermostatControl.defaultMax);
+        final cool = hasThermostat
+            ? ThermostatControl.range(endpoint, heating: false)
+            : (ThermostatControl.defaultMin, ThermostatControl.defaultMax);
+        final hasWaterHeater = endpoint.hasCluster(
+          ClusterId.waterHeaterManagement,
+        );
+        final tankPct = hasWaterHeater
+            ? WaterHeaterControl.tankPercentage(endpoint)
+            : null;
+        final boostActive =
+            hasWaterHeater &&
+            WaterHeaterControl.boostState(endpoint) ==
+                WaterHeaterControl.boostActive;
+
         return Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             if (endpoint.hasCluster(ClusterId.onOff))
               MatterOnOffPanel(endpoint: endpoint),
-            MatterMetric(
-              label: text.room,
-              value: room == null
-                  ? '—'
-                  : ThermostatControl.format((room * 100).round()),
-              unit: '℃',
-            ),
-            MatterChoiceChips(
-              options: [
-                (ThermostatControl.modeOff, text.off),
-                if (ThermostatControl.supports(
+            if (hasThermostat) ...[
+              MatterMetric(
+                label: text.room,
+                value: room == null
+                    ? '—'
+                    : ThermostatControl.format((room * 100).round()),
+                unit: '℃',
+              ),
+              MatterChoiceChips(
+                options: [
+                  (ThermostatControl.modeOff, text.off),
+                  if (ThermostatControl.supports(
+                    endpoint,
+                    ThermostatControl.featureHeating,
+                  ))
+                    (ThermostatControl.modeHeat, text.heat),
+                  if (ThermostatControl.supports(
+                    endpoint,
+                    ThermostatControl.featureCooling,
+                  ))
+                    (ThermostatControl.modeCool, text.cool),
+                  if (ThermostatControl.supports(
+                    endpoint,
+                    ThermostatControl.featureAuto,
+                  ))
+                    (ThermostatControl.modeAuto, text.auto),
+                ],
+                selected: mode,
+                enabled: matterChoicesEnabled(
                   endpoint,
-                  ThermostatControl.featureHeating,
-                ))
-                  (ThermostatControl.modeHeat, text.heat),
-                if (ThermostatControl.supports(
-                  endpoint,
-                  ThermostatControl.featureCooling,
-                ))
-                  (ThermostatControl.modeCool, text.cool),
-                if (ThermostatControl.supports(
-                  endpoint,
-                  ThermostatControl.featureAuto,
-                ))
-                  (ThermostatControl.modeAuto, text.auto),
-              ],
-              selected: mode,
-              enabled: matterChoicesEnabled(
+                  currentKnown: mode != null,
+                ),
+                onSelected: (value) => runMatterAction(
+                  context,
+                  () => ThermostatControl.setMode(endpoint, value),
+                ),
+              ),
+              if (ThermostatControl.supports(
                 endpoint,
-                currentKnown: mode != null,
+                ThermostatControl.featureHeating,
+              ))
+                MatterCommandSlider(
+                  icon: Icons.local_fire_department_outlined,
+                  label: text.heatSetpoint,
+                  min: heat.$1,
+                  max: heat.$2,
+                  value: ThermostatControl.heatingSetpoint(endpoint),
+                  enabled: matterAdjustable(
+                    endpoint,
+                    valueKnown:
+                        ThermostatControl.heatingSetpoint(endpoint) != null,
+                    active:
+                        mode == ThermostatControl.modeHeat ||
+                        mode == ThermostatControl.modeAuto,
+                  ),
+                  display: (value) => '${ThermostatControl.format(value)} ℃',
+                  onCommit: (value) =>
+                      ThermostatControl.setHeating(endpoint, value),
+                ),
+              if (ThermostatControl.supports(
+                endpoint,
+                ThermostatControl.featureCooling,
+              ))
+                MatterCommandSlider(
+                  icon: Icons.ac_unit,
+                  label: text.coolSetpoint,
+                  min: cool.$1,
+                  max: cool.$2,
+                  value: ThermostatControl.coolingSetpoint(endpoint),
+                  enabled: matterAdjustable(
+                    endpoint,
+                    valueKnown:
+                        ThermostatControl.coolingSetpoint(endpoint) != null,
+                    active:
+                        mode == ThermostatControl.modeCool ||
+                        mode == ThermostatControl.modeAuto,
+                  ),
+                  display: (value) => '${ThermostatControl.format(value)} ℃',
+                  onCommit: (value) =>
+                      ThermostatControl.setCooling(endpoint, value),
+                ),
+            ],
+            if (endpoint.hasCluster(ClusterId.fanControl))
+              _FanControlsBody(endpoint: endpoint, text: text),
+            if (hasWaterHeater) ...[
+              if (tankPct != null)
+                MatterMetric(label: text.tank, value: '$tankPct', unit: '%'),
+              MatterActionRow(
+                enabled: endpoint.online,
+                actions: [
+                  if (!boostActive)
+                    (text.boost, () => WaterHeaterControl.boost(endpoint))
+                  else
+                    (
+                      text.cancelBoost,
+                      () => WaterHeaterControl.cancelBoost(endpoint),
+                    ),
+                ],
               ),
-              onSelected: (value) => runMatterAction(
-                context,
-                () => ThermostatControl.setMode(endpoint, value),
-              ),
+            ],
+            MatterModeBaseSection(
+              endpoint: endpoint,
+              cluster: ClusterId.waterHeaterMode,
+              label: text.mode,
             ),
-            if (ThermostatControl.supports(
-              endpoint,
-              ThermostatControl.featureHeating,
-            ))
-              MatterCommandSlider(
-                icon: Icons.local_fire_department_outlined,
-                label: text.heatSetpoint,
-                min: heat.$1,
-                max: heat.$2,
-                value: ThermostatControl.heatingSetpoint(endpoint),
-                enabled: matterAdjustable(
-                  endpoint,
-                  valueKnown:
-                      ThermostatControl.heatingSetpoint(endpoint) != null,
-                  active:
-                      mode == ThermostatControl.modeHeat ||
-                      mode == ThermostatControl.modeAuto,
-                ),
-                display: (value) => '${ThermostatControl.format(value)} ℃',
-                onCommit: (value) =>
-                    ThermostatControl.setHeating(endpoint, value),
-              ),
-            if (ThermostatControl.supports(
-              endpoint,
-              ThermostatControl.featureCooling,
-            ))
-              MatterCommandSlider(
-                icon: Icons.ac_unit,
-                label: text.coolSetpoint,
-                min: cool.$1,
-                max: cool.$2,
-                value: ThermostatControl.coolingSetpoint(endpoint),
-                enabled: matterAdjustable(
-                  endpoint,
-                  valueKnown:
-                      ThermostatControl.coolingSetpoint(endpoint) != null,
-                  active:
-                      mode == ThermostatControl.modeCool ||
-                      mode == ThermostatControl.modeAuto,
-                ),
-                display: (value) => '${ThermostatControl.format(value)} ℃',
-                onCommit: (value) =>
-                    ThermostatControl.setCooling(endpoint, value),
-              ),
+            if (endpoint.hasCluster(ClusterId.deviceEnergyManagement))
+              MatterEnergyPanel(endpoint: endpoint, text: text),
           ],
         );
       },
+    );
+  }
+}
+
+class _FanControlsBody extends StatelessWidget {
+  const _FanControlsBody({required this.endpoint, required this.text});
+
+  final MatterEndpointApi endpoint;
+  final MatterUiText text;
+
+  String _modeLabel(int mode) => switch (mode) {
+    FanSpeedControl.modeOff => text.off,
+    FanSpeedControl.modeLow => text.low,
+    FanSpeedControl.modeMedium => text.medium,
+    FanSpeedControl.modeHigh => text.high,
+    FanSpeedControl.modeOn => text.on,
+    FanSpeedControl.modeAuto => text.auto,
+    _ => '$mode',
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final mode = FanSpeedControl.mode(endpoint);
+    final percent = FanSpeedControl.percent(endpoint);
+    final modes = FanSpeedControl.modes(endpoint);
+    final supportsDir = FanSpeedControl.supports(
+      endpoint,
+      FanSpeedControl.featureAirflowDirection,
+    );
+    final dir = supportsDir ? FanSpeedControl.airflowDirection(endpoint) : null;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        MatterChoiceChips(
+          options: [for (final m in modes) (m, _modeLabel(m))],
+          selected: mode,
+          enabled: endpoint.online,
+          onSelected: (value) => runMatterAction(
+            context,
+            () => FanSpeedControl.setMode(endpoint, value),
+          ),
+        ),
+        MatterCommandSlider(
+          icon: Icons.mode_fan_off_outlined,
+          label: text.fan,
+          min: 0,
+          max: 100,
+          value: percent,
+          enabled: matterAdjustable(
+            endpoint,
+            valueKnown: percent != null,
+            active: mode != null && mode != FanSpeedControl.modeOff,
+          ),
+          display: (value) => '$value%',
+          onCommit: (value) => FanSpeedControl.setPercent(endpoint, value),
+        ),
+        if (supportsDir) ...[
+          Padding(
+            padding: const EdgeInsets.only(top: 4, bottom: 4),
+            child: Text(
+              text.airflow,
+              style: Theme.of(context).textTheme.labelMedium,
+            ),
+          ),
+          MatterChoiceChips(
+            options: [
+              (FanSpeedControl.directionForward, text.forward),
+              (FanSpeedControl.directionReverse, text.reverse),
+            ],
+            selected: dir,
+            enabled: endpoint.online,
+            onSelected: (value) => runMatterAction(
+              context,
+              () => FanSpeedControl.setAirflowDirection(endpoint, value),
+            ),
+          ),
+        ],
+      ],
     );
   }
 }
@@ -539,43 +892,28 @@ class MatterFanPanel extends StatelessWidget {
     return MatterListen(
       endpoint: endpoint,
       builder: (context) {
-        final mode = FanSpeedControl.mode(endpoint);
-        final percent = FanSpeedControl.percent(endpoint);
         return Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             if (endpoint.hasCluster(ClusterId.onOff))
               MatterOnOffPanel(endpoint: endpoint),
-            MatterChoiceChips(
-              options: [
-                (FanSpeedControl.modeOff, text.off),
-                (FanSpeedControl.modeLow, text.low),
-                (FanSpeedControl.modeMedium, text.medium),
-                (FanSpeedControl.modeHigh, text.high),
-                (FanSpeedControl.modeOn, text.on),
-              ],
-              selected: mode,
-              enabled: endpoint.online,
-              onSelected: (value) => runMatterAction(
-                context,
-                () => FanSpeedControl.setMode(endpoint, value),
-              ),
+            if (endpoint.hasCluster(ClusterId.fanControl))
+              _FanControlsBody(endpoint: endpoint, text: text),
+            MatterResourceSection(
+              endpoint: endpoint,
+              cluster: ClusterId.hepaFilterMonitoring,
+              label: '${text.filter} (HEPA)',
+              text: text,
             ),
-            MatterCommandSlider(
-              icon: Icons.mode_fan_off_outlined,
-              label: text.fan,
-              min: 0,
-              max: 100,
-              value: percent,
-              enabled: matterAdjustable(
-                endpoint,
-                valueKnown: percent != null,
-                active: mode != FanSpeedControl.modeOff,
-              ),
-              display: (value) => '$value%',
-              onCommit: (value) => FanSpeedControl.setPercent(endpoint, value),
+            MatterResourceSection(
+              endpoint: endpoint,
+              cluster: ClusterId.activatedCarbonFilterMonitoring,
+              label: '${text.filter} (Carbon)',
+              text: text,
             ),
+            if (endpoint.hasCluster(ClusterId.airQuality))
+              MatterSensorPanel(endpoint: endpoint, text: text),
           ],
         );
       },
@@ -593,6 +931,13 @@ class MatterValvePanel extends StatelessWidget {
   final MatterEndpointApi endpoint;
   final MatterUiText text;
 
+  String _stateLabel(int? state) => switch (state) {
+    ValveControl.stateClosed => text.closed,
+    ValveControl.stateOpen => text.open,
+    ValveControl.stateTransitioning => text.transitioning,
+    _ => '—',
+  };
+
   @override
   Widget build(BuildContext context) {
     return MatterListen(
@@ -600,28 +945,52 @@ class MatterValvePanel extends StatelessWidget {
       builder: (context) {
         return Column(
           mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            MatterMetric(
-              label: text.state,
-              value: '${ValveControl.state(endpoint) ?? '—'}',
-            ),
-            MatterActionRow(
-              actions: [
-                (text.open, () => ValveControl.open(endpoint)),
-                (text.closed, () => ValveControl.close(endpoint)),
-              ],
-            ),
-            if (ValveControl.levelSupported(endpoint))
-              MatterCommandSlider(
-                icon: Icons.water_drop_outlined,
-                label: text.position,
-                min: 0,
-                max: 100,
-                value: ValveControl.level(endpoint),
-                enabled: endpoint.online,
-                display: (value) => '$value%',
-                onCommit: (value) => ValveControl.openTo(endpoint, value),
+            if (endpoint.hasCluster(
+              ClusterId.valveConfigurationAndControl,
+            )) ...[
+              MatterMetric(
+                label: text.state,
+                value: _stateLabel(ValveControl.state(endpoint)),
               ),
+              MatterActionRow(
+                enabled: endpoint.online,
+                actions: [
+                  (text.open, () => ValveControl.open(endpoint)),
+                  (text.close, () => ValveControl.close(endpoint)),
+                ],
+              ),
+              if (ValveControl.levelSupported(endpoint))
+                MatterCommandSlider(
+                  icon: Icons.water_drop_outlined,
+                  label: text.position,
+                  min: 0,
+                  max: 100,
+                  value: ValveControl.level(endpoint),
+                  enabled: endpoint.online,
+                  display: (value) => '$value%',
+                  onCommit: (value) => ValveControl.openTo(endpoint, value),
+                ),
+            ],
+            if (endpoint.hasCluster(ClusterId.onOff))
+              MatterOnOffPanel(endpoint: endpoint),
+            if (endpoint.hasCluster(ClusterId.flowMeasurement))
+              MatterMetric(
+                label: text.flow,
+                value: matterReading(
+                  MatterMeasurements.flow(endpoint),
+                  digits: 0,
+                ),
+                unit: 'm³/h',
+              ),
+            MatterResourceSection(
+              endpoint: endpoint,
+              cluster: ClusterId.waterTankLevelMonitoring,
+              label: text.tank,
+              text: text,
+            ),
+            MatterBatterySection(endpoint: endpoint, text: text),
           ],
         );
       },
@@ -644,17 +1013,70 @@ class MatterCabinetPanel extends StatelessWidget {
     return MatterListen(
       endpoint: endpoint,
       builder: (context) {
-        final setpoint = CabinetControl.setpoint(endpoint);
-        final range = CabinetControl.range(endpoint);
-        return MatterCommandSlider(
-          icon: Icons.kitchen_outlined,
-          label: text.temperature,
-          min: range.$1,
-          max: range.$2,
-          value: setpoint,
-          enabled: endpoint.online && setpoint != null,
-          display: (value) => '${ThermostatControl.format(value)} ℃',
-          onCommit: (value) => CabinetControl.setTemperature(endpoint, value),
+        final hasTempCtrl = endpoint.hasCluster(ClusterId.temperatureControl);
+        final setpoint = hasTempCtrl ? CabinetControl.setpoint(endpoint) : null;
+        final range = hasTempCtrl
+            ? CabinetControl.range(endpoint)
+            : (CabinetControl.defaultMin, CabinetControl.defaultMax);
+        final levels = hasTempCtrl
+            ? CabinetControl.supportedLevels(endpoint)
+            : const <String>[];
+        final selectedLevel = hasTempCtrl
+            ? CabinetControl.selectedLevel(endpoint)
+            : null;
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (endpoint.hasCluster(ClusterId.onOff))
+              MatterOnOffPanel(endpoint: endpoint),
+            if (endpoint.hasCluster(ClusterId.temperatureMeasurement))
+              MatterMetric(
+                label: text.temperature,
+                value: matterReading(MatterMeasurements.temperature(endpoint)),
+                unit: '℃',
+              ),
+            if (hasTempCtrl && CabinetControl.supportsNumber(endpoint))
+              MatterCommandSlider(
+                icon: Icons.kitchen_outlined,
+                label: text.temperature,
+                min: range.$1,
+                max: range.$2,
+                value: setpoint,
+                enabled: matterAdjustable(
+                  endpoint,
+                  valueKnown: setpoint != null,
+                ),
+                display: (value) => '${ThermostatControl.format(value)} ℃',
+                onCommit: (value) =>
+                    CabinetControl.setTemperature(endpoint, value),
+              ),
+            if (hasTempCtrl &&
+                CabinetControl.supportsLevel(endpoint) &&
+                levels.isNotEmpty)
+              MatterChoiceChips(
+                options: [
+                  for (var i = 0; i < levels.length; i++) (i, levels[i]),
+                ],
+                selected: selectedLevel,
+                enabled: endpoint.online,
+                onSelected: (value) => runMatterAction(
+                  context,
+                  () => CabinetControl.setTemperatureLevel(endpoint, value),
+                ),
+              ),
+            MatterModeBaseSection(
+              endpoint: endpoint,
+              cluster:
+                  ClusterId.refrigeratorAndTemperatureControlledCabinetMode,
+              label: text.mode,
+            ),
+            MatterAlarmSection(
+              endpoint: endpoint,
+              cluster: ClusterId.refrigeratorAlarm,
+              text: text,
+            ),
+          ],
         );
       },
     );
@@ -676,32 +1098,122 @@ class MatterMicrowavePanel extends StatefulWidget {
 }
 
 class _MatterMicrowavePanelState extends State<MatterMicrowavePanel> {
+  int? _seconds;
+  int? _power;
+
+  String _opStateLabel(int? state) => switch (state) {
+    ApplianceControl.stateStopped => widget.text.stopped,
+    ApplianceControl.stateRunning => widget.text.running,
+    ApplianceControl.statePaused => widget.text.paused,
+    ApplianceControl.stateError => widget.text.error,
+    _ => '—',
+  };
+
   @override
   Widget build(BuildContext context) {
     final endpoint = widget.endpoint;
+    final text = widget.text;
     return MatterListen(
       endpoint: endpoint,
       builder: (context) {
-        final power = MicrowaveControl.powerRange(endpoint);
+        final powerRange = MicrowaveControl.powerRange(endpoint);
+        final maxSeconds = MicrowaveControl.maxCookTime(
+          endpoint,
+        ).clamp(10, 3600);
+        final seconds = (_seconds ?? MicrowaveControl.cookTime(endpoint) ?? 60)
+            .clamp(10, maxSeconds);
+        final power =
+            (_power ?? MicrowaveControl.power(endpoint) ?? powerRange.$2).clamp(
+              powerRange.$1,
+              powerRange.$2,
+            );
         return Column(
           mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            MatterMetric(
-              label: widget.text.state,
-              value: '${MicrowaveControl.cookTime(endpoint) ?? '—'} s',
+            if (endpoint.hasCluster(ClusterId.operationalState))
+              MatterMetric(
+                label: text.state,
+                value: _opStateLabel(ApplianceControl.state(endpoint)),
+              ),
+            MatterModeBaseSection(
+              endpoint: endpoint,
+              cluster: ClusterId.microwaveOvenMode,
+              label: text.mode,
             ),
-            FilledButton.tonal(
-              onPressed: endpoint.online
-                  ? () => runMatterAction(
-                      context,
-                      () => MicrowaveControl.start(
-                        endpoint,
-                        seconds: 60,
-                        power: power.$2,
-                      ),
-                    )
-                  : null,
-              child: Text(widget.text.start),
+            if (endpoint.hasCluster(ClusterId.microwaveOvenControl)) ...[
+              Row(
+                children: [
+                  const Icon(Icons.timer_outlined),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('${text.cookTime}  $seconds s'),
+                        Slider(
+                          min: 10,
+                          max: maxSeconds.toDouble(),
+                          value: seconds.toDouble(),
+                          onChanged: endpoint.online
+                              ? (v) => setState(() => _seconds = v.round())
+                              : null,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              Row(
+                children: [
+                  const Icon(Icons.bolt_outlined),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('${text.power}  $power'),
+                        Slider(
+                          min: powerRange.$1.toDouble(),
+                          max: powerRange.$2.toDouble(),
+                          value: power.toDouble(),
+                          onChanged: endpoint.online
+                              ? (v) => setState(() => _power = v.round())
+                              : null,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ],
+            MatterActionRow(
+              enabled: endpoint.online,
+              actions: [
+                if (endpoint.hasCluster(ClusterId.microwaveOvenControl))
+                  (
+                    text.start,
+                    () => MicrowaveControl.start(
+                      endpoint,
+                      seconds: seconds,
+                      power: power,
+                    ),
+                  ),
+                if (endpoint.hasCluster(ClusterId.operationalState)) ...[
+                  (
+                    text.pause,
+                    () => ApplianceControl.invoke(
+                      endpoint,
+                      ApplianceControl.commandPause,
+                    ),
+                  ),
+                  (
+                    text.stop,
+                    () => ApplianceControl.invoke(
+                      endpoint,
+                      ApplianceControl.commandStop,
+                    ),
+                  ),
+                ],
+              ],
             ),
           ],
         );
@@ -726,8 +1238,11 @@ class MatterChimePanel extends StatelessWidget {
       endpoint: endpoint,
       builder: (context) {
         final enabled = ChimeControl.enabled(endpoint);
+        final sounds = ChimeControl.sounds(endpoint);
+        final selected = ChimeControl.selected(endpoint);
         return Column(
           mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
@@ -740,6 +1255,25 @@ class MatterChimePanel extends StatelessWidget {
                     )
                   : null,
             ),
+            if (sounds.isNotEmpty) ...[
+              Padding(
+                padding: const EdgeInsets.only(top: 4, bottom: 4),
+                child: Text(
+                  text.sound,
+                  style: Theme.of(context).textTheme.labelMedium,
+                ),
+              ),
+              MatterChoiceChips(
+                options: sounds,
+                selected: selected,
+                enabled: endpoint.online,
+                onSelected: (value) => runMatterAction(
+                  context,
+                  () => ChimeControl.select(endpoint, value),
+                ),
+              ),
+            ],
+            const SizedBox(height: 8),
             FilledButton.tonal(
               onPressed: endpoint.online
                   ? () => runMatterAction(
@@ -771,9 +1305,30 @@ class MatterModePanel extends StatelessWidget {
     return MatterListen(
       endpoint: endpoint,
       builder: (context) {
-        return MatterMetric(
-          label: text.mode,
-          value: '${ModeSelectControl.current(endpoint) ?? '—'}',
+        final modes = ModeSelectControl.modes(endpoint);
+        final current = ModeSelectControl.current(endpoint);
+        if (modes.isEmpty) {
+          return MatterMetric(label: text.mode, value: '${current ?? '—'}');
+        }
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (endpoint.hasCluster(ClusterId.onOff))
+              MatterOnOffPanel(endpoint: endpoint),
+            MatterChoiceChips(
+              options: modes,
+              selected: current,
+              enabled: matterChoicesEnabled(
+                endpoint,
+                currentKnown: current != null,
+              ),
+              onSelected: (value) => runMatterAction(
+                context,
+                () => ModeSelectControl.changeTo(endpoint, value),
+              ),
+            ),
+          ],
         );
       },
     );
@@ -790,22 +1345,68 @@ class MatterEvsePanel extends StatelessWidget {
   final MatterEndpointApi endpoint;
   final MatterUiText text;
 
+  String _stateLabel(int? state) => switch (state) {
+    EvseControl.stateNotPluggedIn => text.notPluggedIn,
+    EvseControl.stateNoDemand || EvseControl.stateDemand => text.pluggedIn,
+    EvseControl.stateCharging => text.charging,
+    EvseControl.stateDischarging => text.discharging,
+    EvseControl.stateEnding => text.stopped,
+    EvseControl.stateFault => text.fault,
+    _ => '—',
+  };
+
+  String _supplyLabel(int? state) => switch (state) {
+    EvseControl.supplyDisabled => text.disable,
+    EvseControl.supplyCharging => text.charging,
+    EvseControl.supplyDischarging => text.discharging,
+    _ => '—',
+  };
+
   @override
   Widget build(BuildContext context) {
     return MatterListen(
       endpoint: endpoint,
       builder: (context) {
         final energy = EvseControl.sessionWattHours(endpoint);
+        final supply = EvseControl.supplyState(endpoint);
+        final currentRange = EvseControl.currentRange(endpoint);
+        final userMax = EvseControl.userMaxCurrentMilliAmps(endpoint);
         return Column(
           mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             MatterMetric(
               label: text.state,
-              value: '${EvseControl.state(endpoint) ?? '—'}',
+              value: _stateLabel(EvseControl.state(endpoint)),
             ),
+            if (supply != null)
+              MatterMetric(label: text.power, value: _supplyLabel(supply)),
             if (energy != null)
-              MatterMetric(label: 'Wh', value: energy.toStringAsFixed(0)),
+              MatterMetric(
+                label: text.sessionEnergy,
+                value: energy.toStringAsFixed(0),
+                unit: 'Wh',
+              ),
+            MatterModeBaseSection(
+              endpoint: endpoint,
+              cluster: ClusterId.energyEvseMode,
+              label: text.mode,
+            ),
+            if (userMax != null)
+              MatterCommandSlider(
+                icon: Icons.ev_station_outlined,
+                label: text.maxCurrent,
+                min: (currentRange.$1 / 1000).round(),
+                max: (currentRange.$2 / 1000).round(),
+                value: (userMax / 1000).round(),
+                enabled: endpoint.online,
+                display: (amps) => '$amps A',
+                onCommit: (amps) =>
+                    EvseControl.setUserMaxCurrent(endpoint, amps * 1000),
+              ),
+            const SizedBox(height: 4),
             MatterActionRow(
+              enabled: endpoint.online,
               actions: [
                 (text.enable, () => EvseControl.enable(endpoint)),
                 (text.disable, () => EvseControl.disable(endpoint)),
@@ -828,23 +1429,41 @@ class MatterClosurePanel extends StatelessWidget {
   final MatterEndpointApi endpoint;
   final MatterUiText text;
 
+  String _stateLabel(int? state) => switch (state) {
+    ClosureMotion.stateStopped => text.stopped,
+    ClosureMotion.stateMoving => text.transitioning,
+    ClosureMotion.stateWaiting => text.paused,
+    ClosureMotion.stateError => text.error,
+    _ => '—',
+  };
+
   @override
   Widget build(BuildContext context) {
     return MatterListen(
       endpoint: endpoint,
       builder: (context) {
+        final pos = ClosureMotion.position(endpoint);
+        final posLabel = switch (pos) {
+          ClosureMotion.positionClosed => text.closed,
+          ClosureMotion.positionOpen => text.open,
+          _ => null,
+        };
         return Column(
           mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             MatterMetric(
               label: text.state,
-              value: '${ClosureMotion.state(endpoint) ?? '—'}',
+              value: _stateLabel(ClosureMotion.state(endpoint)),
             ),
+            if (posLabel != null)
+              MatterMetric(label: text.position, value: posLabel),
             MatterActionRow(
+              enabled: endpoint.online,
               actions: [
                 (text.open, () => ClosureMotion.open(endpoint)),
                 (text.stop, () => ClosureMotion.stop(endpoint)),
-                (text.closed, () => ClosureMotion.close(endpoint)),
+                (text.close, () => ClosureMotion.close(endpoint)),
               ],
             ),
           ],
@@ -870,15 +1489,42 @@ class MatterDimensionPanel extends StatelessWidget {
       endpoint: endpoint,
       builder: (context) {
         final position = ClosureDimensionControl.position(endpoint);
-        return MatterCommandSlider(
-          icon: Icons.sensor_door_outlined,
-          label: text.position,
-          min: 0,
-          max: 10000,
-          value: position,
-          enabled: endpoint.online,
-          display: ClosureDimensionControl.percentText,
-          onCommit: (value) => ClosureDimensionControl.moveTo(endpoint, value),
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (ClosureDimensionControl.positioning(endpoint))
+              MatterCommandSlider(
+                icon: Icons.sensor_door_outlined,
+                label: text.position,
+                min: 0,
+                max: 10000,
+                value: position,
+                enabled: endpoint.online,
+                display: (v) => '${ClosureDimensionControl.percentText(v)}%',
+                onCommit: (value) =>
+                    ClosureDimensionControl.moveTo(endpoint, value),
+              ),
+            MatterActionRow(
+              enabled: endpoint.online,
+              actions: [
+                (
+                  '−',
+                  () => ClosureDimensionControl.step(
+                    endpoint,
+                    ClosureDimensionControl.stepDecrease,
+                  ),
+                ),
+                (
+                  '+',
+                  () => ClosureDimensionControl.step(
+                    endpoint,
+                    ClosureDimensionControl.stepIncrease,
+                  ),
+                ),
+              ],
+            ),
+          ],
         );
       },
     );
@@ -895,29 +1541,75 @@ class MatterMeterPanel extends StatelessWidget {
   final MatterEndpointApi endpoint;
   final MatterUiText text;
 
+  String? _meterTypeLabel(int? type) => switch (type) {
+    MeterIdentity.typeUtility => 'Utility',
+    MeterIdentity.typePrivate => 'Private',
+    MeterIdentity.typeGeneric => 'Generic',
+    _ => null,
+  };
+
   @override
   Widget build(BuildContext context) {
     return MatterListen(
       endpoint: endpoint,
       builder: (context) {
+        final watts = MeterReadings.watts(endpoint);
+        final volts = MeterReadings.volts(endpoint);
+        final amps = MeterReadings.amps(endpoint);
+        final hz = MeterReadings.hertz(endpoint);
+        final imported = MeterReadings.importedWattHours(endpoint);
+        final exported = MeterReadings.exportedWattHours(endpoint);
+        final meterType = _meterTypeLabel(MeterIdentity.meterType(endpoint));
+        final serial = MeterIdentity.serialNumber(endpoint);
+        final pod = MeterIdentity.pointOfDelivery(endpoint);
+        final proto = MeterIdentity.protocolVersion(endpoint);
         return Column(
           mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            if (MeterReadings.watts(endpoint) != null)
+            if (watts != null)
               MatterMetric(
-                label: 'W',
-                value: MeterReadings.watts(endpoint)!.toStringAsFixed(1),
+                label: text.power,
+                value: watts.toStringAsFixed(1),
+                unit: 'W',
               ),
-            if (MeterReadings.volts(endpoint) != null)
+            if (volts != null)
               MatterMetric(
-                label: 'V',
-                value: MeterReadings.volts(endpoint)!.toStringAsFixed(1),
+                label: text.voltage,
+                value: volts.toStringAsFixed(1),
+                unit: 'V',
               ),
-            if (MeterIdentity.serialNumber(endpoint) != null)
+            if (amps != null)
               MatterMetric(
-                label: text.deviceTypes,
-                value: MeterIdentity.serialNumber(endpoint)!,
+                label: text.current,
+                value: amps.toStringAsFixed(2),
+                unit: 'A',
               ),
+            if (hz != null)
+              MatterMetric(
+                label: text.frequency,
+                value: hz.toStringAsFixed(1),
+                unit: 'Hz',
+              ),
+            if (imported != null)
+              MatterMetric(
+                label: text.energyImported,
+                value: imported.toStringAsFixed(0),
+                unit: 'Wh',
+              ),
+            if (exported != null)
+              MatterMetric(
+                label: text.energyExported,
+                value: exported.toStringAsFixed(0),
+                unit: 'Wh',
+              ),
+            if (meterType != null)
+              MatterMetric(label: text.meterType, value: meterType),
+            if (serial != null)
+              MatterMetric(label: text.serialNumber, value: serial),
+            if (pod != null)
+              MatterMetric(label: text.pointOfDelivery, value: pod),
+            if (proto != null) MatterMetric(label: text.details, value: proto),
           ],
         );
       },
@@ -940,11 +1632,24 @@ class MatterPricePanel extends StatelessWidget {
     return MatterListen(
       endpoint: endpoint,
       builder: (context) {
-        final price = CommodityPriceReading.rawPrice(endpoint);
+        final rawPrice = CommodityPriceReading.rawPrice(endpoint);
+        final currency = CommodityPriceReading.currency(endpoint);
+        final unit = CommodityPriceReading.unitLabel(
+          CommodityPriceReading.tariffUnit(endpoint),
+        );
         final description = CommodityPriceReading.description(endpoint);
+        final formatted = rawPrice == null
+            ? '—'
+            : currency != null
+            ? CommodityPriceReading.format(
+                rawPrice,
+                currency.code,
+                currency.decimals,
+              )
+            : '$rawPrice';
         return MatterMetric(
-          label: description ?? text.state,
-          value: price == null ? '—' : '$price',
+          label: description ?? text.price,
+          value: unit == null ? formatted : '$formatted / $unit',
         );
       },
     );
@@ -972,12 +1677,13 @@ class MatterCommandPanel extends StatelessWidget {
       builder: (context) {
         return Column(
           mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             MatterMetric(
               label: text.state,
               value: '${readState(endpoint) ?? '—'}',
             ),
-            MatterActionRow(actions: actions),
+            MatterActionRow(enabled: endpoint.online, actions: actions),
           ],
         );
       },
@@ -986,18 +1692,24 @@ class MatterCommandPanel extends StatelessWidget {
 }
 
 class MatterActionRow extends StatelessWidget {
-  const MatterActionRow({super.key, required this.actions});
+  const MatterActionRow({
+    super.key,
+    required this.actions,
+    this.enabled = true,
+  });
 
   final List<(String, Future<void> Function())> actions;
+  final bool enabled;
 
   @override
   Widget build(BuildContext context) {
     return Wrap(
       spacing: 8,
+      runSpacing: 8,
       children: [
         for (final (label, action) in actions)
           FilledButton.tonal(
-            onPressed: () => runMatterAction(context, action),
+            onPressed: enabled ? () => runMatterAction(context, action) : null,
             child: Text(label),
           ),
       ],
@@ -1029,6 +1741,8 @@ class MatterGenericPanel extends StatelessWidget {
           children: [
             if (endpoint.hasCluster(ClusterId.onOff))
               MatterOnOffPanel(endpoint: endpoint),
+            MatterActionsSection(endpoint: endpoint, text: text),
+            MatterBatterySection(endpoint: endpoint, text: text),
             Text('${text.deviceTypes}: ${types.isEmpty ? '—' : types}'),
             for (final cluster in endpoint.serverClusters)
               _ClusterTile(endpoint: endpoint, cluster: cluster, text: text),
